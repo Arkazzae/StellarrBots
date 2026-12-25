@@ -10,10 +10,11 @@ export class Line {
   /** @type {(() => void)[]} */
   #waiting = [];
 
-  /** @param {{ atOnce: number, waiting: number }} limits */
-  constructor({ atOnce, waiting }) {
-    this.atOnce = atOnce;
-    this.most = waiting + 1;
+  /** @param {Pick<import("./config.js").Config, "limits" | "texts">} config */
+  constructor({ limits, texts }) {
+    this.atOnce = limits.atOnce;
+    this.most = limits.waiting + 1;
+    this.texts = texts;
   }
 
   /**
@@ -25,7 +26,7 @@ export class Line {
    */
   async run(place, signal, job) {
     const line = this.#places.get(place) ?? { count: 0, last: Promise.resolve() };
-    if (line.count >= this.most) throw new Declined("Several questions are waiting in this channel already. Try again in a moment.");
+    if (line.count >= this.most) throw new Declined(this.texts.waiting);
     line.count++;
     this.#places.set(place, line);
     const before = line.last;

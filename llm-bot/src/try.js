@@ -1,15 +1,15 @@
 // One question from the terminal, without Stellarr: the same way through the bot, with the answer printed.
 import { readFile, stat } from "node:fs/promises";
 import { basename, extname } from "node:path";
-import { Answerer, declineText } from "./answerer.js";
+import { Answerer } from "./answerer.js";
 import { modelsOf } from "./app.js";
 import { ConfigError } from "./config.js";
-import { messageUnits } from "./commands.js";
 import { sniff } from "./files.js";
 import { split } from "./formatting.js";
 import { Health } from "./health.js";
 import { Limits } from "./limits.js";
 import { Line } from "./line.js";
+import { messageUnits } from "./outlet.js";
 import { Store } from "./store.js";
 
 /** What a browser would say about the files that cannot be told apart by their first bytes. @type {Record<string, string>} */
@@ -32,7 +32,7 @@ export async function rehearse(settings, { question, model, files, log }) {
   const attachments = await Promise.all(files.map(attachmentOf));
   const answerer = new Answerer({
     models: modelsOf(settings, log), config, bot: { id, name },
-    limits: new Limits(config, { store: Store.inMemory() }), line: new Line(config.limits), health: new Health(), log
+    limits: new Limits(config, { store: Store.inMemory() }), line: new Line(config), health: new Health(), log
   });
   try {
     const answer = await answerer.answer({
@@ -45,6 +45,6 @@ export async function rehearse(settings, { question, model, files, log }) {
     // Where one message ends and the next begins is worth seeing too.
     return { text: split(answer, messageUnits).join("\n\n---------- next message ----------\n\n"), declined: false };
   } catch (error) {
-    return { text: `(declined) ${declineText(error, log)}`, declined: true };
+    return { text: `(declined) ${answerer.declineText(error)}`, declined: true };
   }
 }

@@ -6,6 +6,7 @@ import { split, toStellarr } from "./formatting.js";
 import { reason } from "./log.js";
 import { systemText } from "./prompt.js";
 import { ProviderError } from "./providers/provider.js";
+import { fill } from "./texts.js";
 import { second } from "./time.js";
 import { attachmentsOf, fit, turnsOf } from "./transcript.js";
 
@@ -14,6 +15,7 @@ import { attachmentsOf, fit, turnsOf } from "./transcript.js";
  * @property {import("./transcript.js").Entry[]} entries Oldest first, the question last.
  * @property {boolean} earlier Whether there are older messages than these.
  * @property {"history" | "memory" | "trial"} source
+ * @property {{ channel: string, server: string }} [place]
  * @property {import("./files.js").Read} [read] Fetches an attachment.
  *
  * @typedef {object} Question
@@ -23,22 +25,8 @@ import { attachmentsOf, fit, turnsOf } from "./transcript.js";
  * @property {string} [model] The name somebody asked for.
  * @property {AbortSignal} signal
  * @property {(signal: AbortSignal) => Promise<Conversation>} conversation Read when it is the question's turn.
- * @property {(answer: string) => Promise<void>} [remember] Called with the answer before the next question's turn.
+ * @property {(answer: string, source: Conversation["source"]) => Promise<void>} [remember] Called before the next question's turn.
  */
-
-/** What a member reads when the model gives no answer. @type {Record<import("./providers/provider.js").FaultKind, string>} */
-const words = {
-  key: "I am not allowed to use this model. Whoever runs me has to look at it.",
-  model: "The provider does not know this model. Whoever runs me has to look at it.",
-  paid: "The account for this model has no money left or reached its limit. Whoever runs me has to look at it.",
-  quota: "The provider's allowance for this model is used up for today.",
-  busy: "The model has too much to do right now. Try again in a minute.",
-  long: "This is more than the model can read at once. Try a shorter question, or /ask-reset.",
-  refused: "The model does not answer this.",
-  request: "The model could not take this question. Whoever runs me finds the reason in my log.",
-  network: "I cannot reach the model right now. Try again in a minute.",
-  empty: "The model gave no answer. Try again, or ask in another way."
-};
 
 /** The faults that only a person can end. */
 const troubles = /** @type {Partial<Record<import("./providers/provider.js").FaultKind, string>>} */ ({
@@ -76,7 +64,7 @@ export class Answerer {
     const name = wanted ?? this.config.channels.get(channelId) ?? this.models[0].name;
     const model = this.models.find(known => known.name.toLowerCase() === name.trim().toLowerCase());
     if (model) return model;
-    throw new Declined(`I do not know this model. I have: ${this.models.map(known => known.name).join(", ")}`.slice(0, 200));
+    throw new Declined(fill(this.config.texts.unknownModel, { models: this.models.map(known => known.name).join(", ") }));
   }
 
   /**
@@ -93,14 +81,15 @@ export class Answerer {
     const either = AbortSignal.any([signal, tooLate]);
     try {
       return await this.line.run(`${installationId}:${channelId}`, either, async () => {
-        const answer = this.#shorten(await this.#ask(model, await conversation(either), { signal: either, until }));
-        await remember?.(answer);
+        const found = await conversation(either);
+        const answer = this.#shorten(await this.#ask(model, found, { signal: either, until }));
+        await remember?.(answer, found.source);
         return answer;
       });
     } catch (error) {
       if (tooLate.aborted && !signal.aborted) {
         this.log.warn(`${model.name}: no answer within ${this.config.answerSeconds} s`);
-        throw new Declined("The model did not answer in time. Try again, or ask for something shorter.");
+        throw new Declined(this.config.texts.tooSlow);
       }
       throw error;
     }
@@ -122,14 +111,14 @@ export class Answerer {
       });
       this.health.fine(`model:${model.name}`);
       const text = toStellarr(answer.text.trim().replace(imitated, ""));
-      if (text === "") throw new Declined(words.empty);
-      return answer.stop === "length" ? `${text}…\n*(The answer was longer than I may write.)*` : text;
+      if (text === "") throw new Declined(this.config.texts.empty);
+      return answer.stop === "length" ? `${text}…\n*${this.config.texts.cutOff}*` : text;
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;
       const trouble = troubles[error.kind];
       if (trouble) this.health.trouble(`model:${model.name}`, `${model.name}: ${trouble}`);
       this.log[error.kind === "refused" ? "info" : trouble || error.kind === "request" ? "error" : "warn"](`${model.name} (${model.target.model})`, error);
-      throw new Declined(words[error.kind]);
+      throw new Declined(this.config.texts[error.kind]);
     }
   }
 
@@ -139,7 +128,7 @@ export class Answerer {
    * @param {number} characters
    * @param {{ signal: AbortSignal, until: number }} options
    */
-  async #attempt(model, { entries, earlier, source, read }, characters, options) {
+  async #attempt(model, { entries, earlier, source, place, read }, characters, options) {
     const { config, bot } = this;
     const kept = fit(entries, characters);
     const attachments = read ? attachmentsOf(kept) : [];
@@ -148,7 +137,7 @@ export class Answerer {
       signal: options.signal, log: this.log
     });
     const answer = await model.ask({
-      system: systemText({ bot, source, operator: config.system }),
+      system: systemText({ bot, source, place, operator: config.system }),
       turns: turnsOf(kept, { timeZone: config.timeZone, now: this.now(), earlier: earlier || kept.length < entries.length, shown })
     }, options).catch(async error => {
       if (error instanceof ProviderError && error.spent > 0) await this.limits.spend(error.spent);
@@ -163,13 +152,13 @@ export class Answerer {
   #shorten(text) {
     const most = this.config.limits.answerCharacters;
     if (text.length <= most) return text;
-    return `${split(text, most)[0]}\n*(The answer went on. This is as much as I may write.)*`;
+    return `${split(text, most)[0]}\n*${this.config.texts.tooLong}*`;
   }
-}
 
-/** The words for a member, whatever went wrong. What is not a decline is the bot's own fault. @param {unknown} error @param {import("./log.js").Log} log */
-export function declineText(error, log) {
-  if (error instanceof Declined) return error.message;
-  log.error("Unexpected error", error instanceof Error ? error.stack ?? reason(error) : error);
-  return "Something went wrong here. Whoever runs me finds the reason in my log.";
+  /** The words for a member, whatever went wrong. What is not a decline is the bot's own fault. @param {unknown} error */
+  declineText(error) {
+    if (error instanceof Declined) return error.message;
+    this.log.error("Unexpected error", error instanceof Error ? error.stack ?? reason(error) : error);
+    return this.config.texts.broken;
+  }
 }

@@ -1,5 +1,6 @@
 // How much the bot may be used: by one member, by all together, and in tokens, which are what costs money.
 import { Declined } from "./declined.js";
+import { fill } from "./texts.js";
 import { local, minute } from "./time.js";
 
 export class Limits {
@@ -10,8 +11,9 @@ export class Limits {
    * @param {import("./config.js").Config} config
    * @param {{ store: import("./store.js").Store, now?: () => number }} options
    */
-  constructor({ limits, timeZone }, { store, now = Date.now }) {
+  constructor({ limits, texts, timeZone }, { store, now = Date.now }) {
     this.limits = limits;
+    this.texts = texts;
     this.timeZone = timeZone;
     this.store = store;
     this.now = now;
@@ -36,12 +38,12 @@ export class Limits {
     const all = [...this.#recent.values()].flat();
     /** @param {number[]} times @param {number} most */
     const wait = (times, most) => Math.ceil((times.toSorted((a, b) => a - b)[times.length - most] + minute - now) / 1000);
-    if (mine.length >= memberPerMinute) throw new Declined(`That was a lot of questions. Try again in ${wait(mine, memberPerMinute)} s.`);
-    if (all.length >= perMinute) throw new Declined(`Many people are asking right now. Try again in ${wait(all, perMinute)} s.`);
+    if (mine.length >= memberPerMinute) throw new Declined(fill(this.texts.memberMinute, { seconds: wait(mine, memberPerMinute) }));
+    if (all.length >= perMinute) throw new Declined(fill(this.texts.everyoneMinute, { seconds: wait(all, perMinute) }));
 
     const today = this.#today(this.store.state);
-    if ((today.members[member] ?? 0) >= memberPerDay) throw new Declined("You have used up your questions for today. New ones come at midnight.");
-    if (today.requests >= perDay || today.tokens >= tokensPerDay) throw new Declined("Today's budget for answers is used up. It starts anew at midnight.");
+    if ((today.members[member] ?? 0) >= memberPerDay) throw new Declined(this.texts.memberDay);
+    if (today.requests >= perDay || today.tokens >= tokensPerDay) throw new Declined(this.texts.everyoneDay);
 
     this.#recent.set(member, [...mine, now]);
     await this.store.update(state => {

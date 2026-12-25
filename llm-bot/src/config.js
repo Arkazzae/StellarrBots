@@ -1,10 +1,11 @@
 // Choices come from one JSON file, credentials from the environment or from files named by it.
 // Every fault is collected and named at once, and none of the messages repeats a value that could be a secret.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { apiFault, instanceFault } from "./addresses.js";
 import { providers } from "./providers/index.js";
 import { Secret } from "./secret.js";
+import { longestText, texts } from "./texts.js";
 
 /**
  * @typedef {object} ModelConfig
@@ -28,6 +29,7 @@ import { Secret } from "./secret.js";
  * @property {{ exchanges: number, hours: number }} memory
  * @property {{ memberPerMinute: number, memberPerDay: number, perMinute: number, perDay: number, tokensPerDay: number,
  *   atOnce: number, waiting: number, answerCharacters: number }} limits
+ * @property {import("./texts.js").Texts} texts
  *
  * @typedef {object} Settings
  * @property {Config} config
@@ -153,11 +155,20 @@ function modelsOf(value, faults) {
   });
 }
 
+/** The sentences of texts.js, with those that the configuration replaces. @param {unknown} value @param {string[]} faults */
+function textsOf(value, faults) {
+  const names = /** @type {(keyof typeof texts)[]} */ (Object.keys(texts));
+  const fields = new Fields(value ?? {}, "texts", names, faults);
+  const isText = (/** @type {unknown} */ text) => typeof text === "string" && text.trim() !== "" && text.length <= longestText && !/\p{Cc}/u.test(text);
+  return /** @type {typeof texts} */ (Object.fromEntries(names.map(name =>
+    [name, fields.take(name, texts[name], text => (isText(text) ? text.trim() : undefined), `expected one line of 1 to ${longestText} characters`)])));
+}
+
 /** @param {unknown} value The parsed file. @returns {Config} */
 export function parseConfig(value) {
   /** @type {string[]} */
   const faults = [];
-  const fields = new Fields(value, "", ["models", "channels", "system", "timeZone", "answerSeconds", "history", "memory", "limits"], faults);
+  const fields = new Fields(value, "", ["models", "channels", "system", "timeZone", "answerSeconds", "history", "memory", "limits", "texts"], faults);
   const models = modelsOf(fields.values.models, faults);
 
   /** @type {Map<string, string>} */
@@ -186,7 +197,8 @@ export function parseConfig(value) {
     limits: fields.numbers("limits",
       { memberPerMinute: 4, memberPerDay: 60, perMinute: 20, perDay: 500, tokensPerDay: 500_000, atOnce: 3, waiting: 5, answerCharacters: 8000 },
       { memberPerMinute: [1, 1000], memberPerDay: [1, 100_000], perMinute: [1, 1000], perDay: [1, 1_000_000], tokensPerDay: [1000, 1_000_000_000],
-        atOnce: [1, 50], waiting: [0, 50], answerCharacters: [200, 100_000] })
+        atOnce: [1, 50], waiting: [0, 50], answerCharacters: [200, 100_000] }),
+    texts: textsOf(fields.values.texts, faults)
   };
   if (faults.length) throw new ConfigError(faults);
   return config;
@@ -214,11 +226,11 @@ const ownManifest = new URL("../stellarr.bot.json", import.meta.url);
 
 /** The manifest beside the configuration, for a bot with a name of its own, or the one that comes with the code. @param {string} path */
 function manifestFor(path) {
-  try { return readFileSync(join(dirname(path), "stellarr.bot.json"), "utf8"); }
-  catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code === "ENOENT") return readFileSync(ownManifest, "utf8");
-    throw new ConfigError([`stellarr.bot.json beside ${path} cannot be read (${/** @type {NodeJS.ErrnoException} */ (error).code ?? "error"}).`]);
-  }
+  const beside = join(dirname(path), "stellarr.bot.json");
+  if (!existsSync(beside)) return readFileSync(ownManifest, "utf8");
+  const text = readText(beside, "Manifest");
+  parseJson(text, beside);
+  return text;
 }
 
 /**
