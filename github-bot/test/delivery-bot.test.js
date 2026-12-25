@@ -36,7 +36,7 @@ test("a message goes to the named channel and to no other", async t => {
   assert.equal(pair.instance.messages[0].channelId, two);
   const wrong = await botDelivery({ bot: () => pair.bot, channel: "another" }).post(message);
   assert.equal(wrong.result, "blocked");
-  assert.match(wrong.why, new RegExp(`botChannel is not one of .*: ${one}, ${two}$`));
+  assert.match(wrong.why, new RegExp(`botChannel is not one of those chosen .*: ${one}, ${two}$`));
 });
 
 test("a channel that was taken away blocks the message, and one that comes back takes it", async t => {

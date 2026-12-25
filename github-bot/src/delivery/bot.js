@@ -30,8 +30,8 @@ export function botDelivery({ bot, channel }) {
       if (!place) {
         const chosen = sender.destinations.map(({ channelId }) => channelId).join(", ");
         if (!chosen) return { result: "blocked", why: "no server's owner has chosen a channel for the bot's own messages" };
-        const missing = channel === null ? "botChannel is not set. Set it to yours" : "botChannel is not one";
-        return { result: "blocked", why: `${missing} of the channels chosen for the bot's own messages: ${chosen}` };
+        const wrong = channel === null ? "botChannel is not set. It has to be your channel, and these are" : "botChannel is not one of those";
+        return { result: "blocked", why: `${wrong} chosen for the bot's own messages: ${chosen}` };
       }
       try {
         await sender.send({ ...place, text, key, timeoutMs: 30 * second });

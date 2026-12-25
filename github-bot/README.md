@@ -83,11 +83,11 @@ Save the token as the only line of `secrets/github_token`.
 
 This way needs Stellarr 0.8.0 or later. For an older instance, see [Post through a webhook instead](#post-through-a-webhook-instead).
 
-1. The instance owner opens **Cockpit → Bots → Admit a bot**, picks [`stellarr.bot.json`](stellarr.bot.json) and copies the credential, which Stellarr shows only once. Save it as the only line of `secrets/bot_token`.
-2. Finish step 3 and start the bot in one of the [ways below](#ways-to-run-it). Stellarr offers a bot for installation only after it has connected once.
+1. The instance owner opens **Cockpit → Bots → Admit a bot**, picks [`stellarr.bot.json`](stellarr.bot.json) and chooses **Review**. The **operator** is whoever runs the bot, so your name and an `https://` address of yours replace the author that Stellarr fills in there. After **Admit bot** Stellarr shows the credential, only once. Save it as the only line of `secrets/bot_token`.
+2. Finish [the configuration](#3-the-configuration) and start the bot in one of the [ways below](#ways-to-run-it). Stellarr offers a bot for installation only after it has connected once, which the log confirms with `Connected to Stellarr`.
 3. The server owner opens **Server settings → Integrations → Bots**, chooses **Install** and picks two lists: **Channels for commands**, where `/github` works, and under **Channels for messages of its own** the channel for the reports. The first report appears at once.
 
-Until step 3 is done the bot collects its reports and counts as unhealthy, because it waits for a person.
+Until that channel is chosen, the bot collects its reports and counts as unhealthy, because it waits for a person.
 
 ### 3. The configuration
 
@@ -100,11 +100,11 @@ Put your repositories and the identifier of the channel for the reports into `co
 }
 ```
 
-To get the identifier, switch **Developer mode** on in your Stellarr settings and choose **Copy ID** in the channel's menu.
+To get the identifier, switch on **User settings → Advanced → Developer mode** in Stellarr, then right-click the channel in the list and choose **Copy ID**.
 
 ## Settings
 
-These are the fields of `config.json`. A mistake in any of them is named when the bot starts.
+These are the fields of `config.json`. The bot reads the file when it starts and names every mistake in it, so start it again after a change.
 
 | Field | Default | Meaning |
 | --- | --- | --- |
@@ -344,7 +344,7 @@ npm test
 
 - **The bot ends at once with "The configuration has to be corrected":** the lines below that name each mistake. The exit code is 2.
 - **The container is unhealthy:** a person has to do something, such as choose a channel, replace a refused token or make the data folder writable. The log and `docker inspect` say what.
-- **No reports, and the log says that no channel was chosen:** the server owner opens **Server settings → Integrations → Bots → Manage** and picks one under **Channels for messages of its own**.
+- **No reports, and the log says that no channel was chosen:** the server owner opens **Server settings → Integrations → Bots → Manage**, picks the channel under **Channels for messages of its own** and chooses **Save channels** below that list.
 - **No reports, and the log says something about `botChannel`:** it is not set, or it is not one of the channels the server owner picked. The log lists those that were picked, on every server that has the bot, so compare them with **Copy ID** in your own channel before you use one.
 - **`/github` does not answer in a channel or leaves out repositories:** see [Who sees what](#who-sees-what).
 - **The log says that Stellarr refuses the credential (4401) or that another connection took over (4001):** the credential was replaced, or a second process uses it. Put the right one in and start the bot again. Until then the reports wait.
