@@ -74,6 +74,9 @@ test("the way of delivery and the credentials have to fit", async t => {
   const faults = (name, env) => faultsOf(() => loadSettings({ CONFIG_FILE: join(path, name), ...env }));
   assert.deepEqual(faults("bot.json", bot), []);
   assert.match(faults("bot.json", {}).join(), /^STELLARR_BOT_TOKEN: the bot needs its credential to post/);
+  const unreadable = join(path, "none");
+  assert.match(faults("bot.json", { STELLARR_BOT_TOKEN_FILE: unreadable }).join("\n"), /^STELLARR_BOT_TOKEN_FILE: .*ENOENT.*$/);
+  assert.match(faults("webhook.json", { STELLARR_WEBHOOK_URL_FILE: unreadable }).join("\n"), /^STELLARR_WEBHOOK_URL_FILE: .*ENOENT.*$/);
   assert.match(faults("bot.json", { ...bot, ...hook }).join(), /^STELLARR_WEBHOOK_URL: used only with/);
   for (const env of [bot, hook, { ...bot, ...hook }]) assert.deepEqual(faults("webhook.json", env), []);
   assert.match(faults("webhook.json", {}).join(), /^Nothing to run/);
