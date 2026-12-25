@@ -1,5 +1,7 @@
 # LLM Bot
 
+![A question to the LLM Bot and a follow-up in a Stellarr channel, each answered with a block of code](../docs/llm-bot/channel.webp)
+
 The LLM Bot answers questions in Stellarr channels with a language model you choose: Google Gemini, Anthropic Claude, OpenAI, a model on your own machine with Ollama, or anything else that speaks OpenAI's Chat Completions API. It connects to Stellarr and to the model by itself, so no port has to be opened. An answer looks like this:
 
 ```text

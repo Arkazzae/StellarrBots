@@ -23,6 +23,8 @@ It watches GitHub repositories, posts what happens in them to one channel and an
 
 ## [LLM Bot](llm-bot/): Ask a language model with `/ask`
 
+[![A question to the LLM Bot and a follow-up in a Stellarr channel, each answered with a block of code](docs/llm-bot/channel.webp)](llm-bot/)
+
 It answers questions in a channel with the model you choose: Google Gemini, Anthropic Claude, OpenAI, a model on your own machine with Ollama, or any address that speaks OpenAI's Chat Completions API. Its only dependency is `@stellarr/sdk`.
 
 - **Answers in the channel:** formatted the way Stellarr shows it, with long answers split between paragraphs and blocks of code kept whole.
