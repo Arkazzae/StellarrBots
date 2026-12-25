@@ -199,6 +199,8 @@ export function loadSettings(env, { configFile, printing = false } = {}) {
   const faults = [];
   /** Unraid passes a field left empty as an empty variable, which means the same as none. @param {string} name */
   const text = name => env[name]?.trim() || null;
+  /** A file that is named but cannot be read is a fault of its own, so the credential does not count as missing too. @param {string} name */
+  const named = name => Boolean(text(name) ?? text(`${name}_FILE`));
   /** @param {string} name */
   const secret = name => {
     const direct = text(name);
@@ -239,10 +241,10 @@ export function loadSettings(env, { configFile, printing = false } = {}) {
     faults.push(...error.faults);
   }
   if (!printing && config?.delivery === "bot") {
-    if (!secrets.bot) faults.push('STELLARR_BOT_TOKEN: the bot needs its credential to post. Without one, use "delivery": "webhook" and STELLARR_WEBHOOK_URL.');
+    if (!named("STELLARR_BOT_TOKEN")) faults.push('STELLARR_BOT_TOKEN: the bot needs its credential to post. Without one, use "delivery": "webhook" and STELLARR_WEBHOOK_URL.');
     if (secrets.webhook) faults.push('STELLARR_WEBHOOK_URL: used only with "delivery": "webhook" in the configuration. Add that, or leave the address out.');
   }
-  if (!printing && config?.delivery === "webhook" && !secrets.webhook && !secrets.bot)
+  if (!printing && config?.delivery === "webhook" && !named("STELLARR_WEBHOOK_URL") && !named("STELLARR_BOT_TOKEN"))
     faults.push("Nothing to run: set STELLARR_WEBHOOK_URL (reports), STELLARR_BOT_TOKEN (commands) or both.");
 
   // For the tests, which bring a GitHub of their own.
