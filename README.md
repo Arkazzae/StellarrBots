@@ -2,7 +2,7 @@
 
 ![Stellarr Bots: the GitHub Bot reports a failed CI run and a merged pull request in a Stellarr channel and answers /github](docs/hero.webp)
 
-A Stellarr bot is a program of yours that answers slash commands in a channel, posts messages of its own, or does both. It runs wherever you like and connects to the Stellarr instance by itself, so it needs no open port. This repository shows how to write one: a complete bot to read, run and take apart, and the steps to a first bot of your own. You need JavaScript and access to a Stellarr instance, and no experience with bots.
+A Stellarr bot is a program of yours that answers slash commands in a channel, posts messages of its own, or does both. It runs wherever you like and connects to the Stellarr instance by itself, so it needs no open port. This repository shows how to write one: complete bots to read, run and take apart, and the steps to a first bot of your own. You need JavaScript and access to a Stellarr instance, and no experience with bots.
 
 ---
 
@@ -18,6 +18,21 @@ It watches GitHub repositories, posts what happens in them to one channel and an
 - **Runs in several ways:** Docker, Docker Compose, plain Node.js, systemd or Unraid. A trial run in the terminal needs no Stellarr at all.
 
 **[See the full GitHub Bot guide →](github-bot/)**
+
+---
+
+## [LLM Bot](llm-bot/): Ask a language model with `/ask`
+
+It answers questions in a channel with the model you choose: Google Gemini, Anthropic Claude, OpenAI, a model on your own machine with Ollama, or any address that speaks OpenAI's Chat Completions API. Its only dependency is `@stellarr/sdk`.
+
+- **Answers in the channel:** formatted the way Stellarr shows it, with long answers split between paragraphs and blocks of code kept whole.
+- **Remembers the thread:** follow-up questions work, and `/ask-reset` starts afresh.
+- **Keeps the cost in hand:** limits for each member, each minute and each day, and a daily budget of tokens.
+- **Takes its time:** an answer that needs longer than a command may take follows as a message.
+
+Stellarr 0.8.1, which is not out yet, will let it answer `@name`, read the recent messages of the channel and see pictures and files. The code for that is here already.
+
+**[See the full LLM Bot guide →](llm-bot/)**
 
 ---
 
@@ -123,7 +138,7 @@ From here, the guide continues with [options and declined commands](https://arka
 
 ---
 
-## How the example is put together
+## How the GitHub Bot is put together
 
 The GitHub Bot connects and posts the same way as the question bot. The rest of its code is there because it also has to survive restarts, outages, a rate limit and texts written by strangers. Start reading in [`src/app.js`](github-bot/src/app.js), which connects the parts.
 
@@ -152,7 +167,7 @@ These parts are about GitHub. Replace them with whatever your bot watches:
 
 ## Ways to run a bot
 
-A bot is one process that has to stay connected. Run one process for each credential. The example shows each way from start to finish:
+A bot is one process that has to stay connected. Run one process for each credential. Every bot here shows each way from start to finish, and these links lead to the guide of the GitHub Bot:
 
 - **[Docker](github-bot/README.md#docker):** one image and one command, on any machine with Docker.
 - **[Docker Compose](github-bot/README.md#docker-compose):** the same settings in a file, with the secrets in files of their own.
