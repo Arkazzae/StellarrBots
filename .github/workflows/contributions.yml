@@ -1,0 +1,81 @@
+name: Contribution checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check commits and pull request title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          msg=$(mktemp)
+          if [ -n "$TITLE" ]; then
+            printf '%s\n' "$TITLE" > "$msg"
+            .githooks/commit-msg "$msg"
+          fi
+          range="$HEAD"
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            range="$BASE..$HEAD"
+          fi
+          git rev-list "$range" > "$msg.commits"
+          while read -r commit; do
+            git show -s --format='%B%n%an <%ae>%n%cn <%ce>' "$commit" > "$msg"
+            .githooks/commit-msg "$msg"
+          done < "$msg.commits"
+
+  # A new bot goes into both lists of folders, here and under "image".
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        bot: [github-bot]
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: ${{ matrix.bot }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run check
+      - run: npx stellarr bot validate stellarr.bot.json
+      - run: npm test
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        bot: [github-bot]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag bot ${{ matrix.bot }}
+      - name: Start it without settings, which has to end with a message and exit code 2
+        run: |
+          code=0
+          docker run --rm --read-only --cap-drop ALL bot || code=$?
+          test "$code" -eq 2
