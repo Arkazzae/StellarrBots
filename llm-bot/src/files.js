@@ -26,6 +26,12 @@ const together = 12 * megabyte;
 /** A text file above this is not even fetched. */
 const largestText = megabyte;
 
+/** A picture above this is not fetched either, not even as a preview: where Stellarr has none, it sends the file. */
+const largestPicture = 40 * megabyte;
+
+/** The most pixels on a side that every provider takes. */
+const longestSide = 8000;
+
 /** @type {[RegExp, "picture" | "pdf" | "audio", string][]} The first bytes, as Latin-1. */
 const signatures = [
   [/^\x89PNG\r\n/, "picture", "image/png"],
@@ -135,8 +141,10 @@ export async function load(wanted, { read, accepts, most, characters, signal, lo
       const good = is?.kind === kind && takes.types.includes(is.type) && file.bytes.length <= Math.min(takes.largest, bytesLeft);
       return good ? { part: { kind, type: is.type, name: attachment.name, bytes: file.bytes } } : null;
     };
-    const whole = attachment.size <= Math.min(takes.largest, bytesLeft) ? fits(await read(attachment)) : null;
+    const small = attachment.size <= Math.min(takes.largest, bytesLeft) && Math.max(attachment.width ?? 0, attachment.height ?? 0) <= longestSide;
+    const whole = small ? fits(await read(attachment)) : null;
+    if (whole || kind !== "picture" || attachment.size > largestPicture) return whole;
     // The server's own smaller picture, for a large one or a type the model does not take.
-    return whole ?? (kind === "picture" ? fits(await read(attachment, { preview: true })) : null);
+    return fits(await read(attachment, { preview: true }));
   }
 }
