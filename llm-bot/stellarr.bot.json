@@ -1,0 +1,24 @@
+{
+  "protocol": 1,
+  "id": "llm-bot",
+  "version": "1.0.0",
+  "name": "LLM Bot",
+  "description": "Answers questions with a language model. What you ask is sent to the provider that whoever runs this bot has chosen.",
+  "author": { "name": "Stellarr", "url": "https://stellarr.online" },
+  "permissions": ["commands.respond", "messages.send"],
+  "commands": [
+    {
+      "name": "ask",
+      "description": "Asks the bot. Everybody in the channel sees the question and the answer.",
+      "options": [
+        { "name": "question", "description": "What you want to know.", "type": "string", "required": true },
+        { "name": "model", "description": "Another model than usual, by the name it has here.", "type": "string", "required": false }
+      ]
+    },
+    {
+      "name": "ask-reset",
+      "description": "Makes the bot forget what was said in this channel before.",
+      "options": []
+    }
+  ]
+}
