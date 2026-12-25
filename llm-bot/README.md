@@ -18,11 +18,11 @@ If you came to learn how a bot is written, start with [Write your own bot](../RE
 | `/ask` with `question:` | The model answers. Everybody in the channel sees the question and the answer. |
 | `/ask` with `model:` | Another model of your configuration answers, by the name it has there |
 | `/ask-reset` | The bot forgets what was said in this channel before |
-| `@name` or a reply to the bot | The model answers that message. This needs [Stellarr 0.8.1](#let-it-answer-name). |
+| `@name` or a reply to the bot | The model answers that message. This needs [Stellarr 0.8.1](#let-it-answer-name), which is not out yet. |
 
 How much of the conversation the model sees depends on the version of Stellarr:
 
-| | Stellarr 0.8.0 | Stellarr 0.8.1 or later |
+| | Stellarr 0.8.0 | Stellarr 0.8.1 or later (not out yet) |
 | --- | --- | --- |
 | Ways to call the bot | `/ask` | `/ask`, `@name` and replies |
 | What the model sees | The last questions to the bot in this channel and its answers, without names | The recent messages of the channel: who wrote what and when, what answers what, and the files |
@@ -171,7 +171,7 @@ The second list is for answers that take too long for a command or do not fit in
 
 ### Let it answer `@name`
 
-`@name`, replies, the messages of the channel and files need Stellarr 0.8.1 or later and version 0.7.0 of `@stellarr/sdk`. With both, the rest is a new manifest that asks for two more permissions:
+`@name`, replies, the messages of the channel and files need Stellarr 0.8.1 or later and version 0.7.0 of `@stellarr/sdk`. **Neither is out yet.** The code for them is here already and does nothing until then. Once both are out, all it takes is a new manifest that asks for two more permissions:
 
 ```sh
 npm install --save-exact @stellarr/sdk@0.7.0
