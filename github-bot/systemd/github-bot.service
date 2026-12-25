@@ -1,0 +1,60 @@
+# The code is in /opt/github-bot, the settings are in /etc/github-bot. README.md has the steps.
+[Unit]
+Description=GitHub Bot for Stellarr
+Documentation=https://github.com/Arkazzae/StellarrBots/tree/main/github-bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/node /opt/github-bot/src/main.js
+WorkingDirectory=/opt/github-bot
+Restart=on-failure
+RestartSec=10
+# 2 is a mistake in the settings, which another start would only repeat.
+RestartPreventExitStatus=2
+
+Environment=NODE_ENV=production
+Environment=STELLARR_URL=https://chat.example.com
+Environment=CONFIG_FILE=/etc/github-bot/config.json
+
+# systemd reads these files as root and hands the bot copies that no other user can read. %d is their folder.
+LoadCredential=bot_token:/etc/github-bot/bot_token
+LoadCredential=github_token:/etc/github-bot/github_token
+Environment=STELLARR_BOT_TOKEN_FILE=%d/bot_token
+Environment=GITHUB_TOKEN_FILE=%d/github_token
+
+# A user that exists only while the bot runs, and the one folder it may write: /var/lib/github-bot.
+DynamicUser=yes
+StateDirectory=github-bot
+StateDirectoryMode=0700
+Environment=DATA_DIR=%S/github-bot
+
+# The bot needs the network, its code and its state, and nothing else of the machine.
+# MemoryDenyWriteExecute is missing on purpose: Node compiles JavaScript while it runs.
+CapabilityBoundingSet=
+LockPersonality=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProcSubset=pid
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+MemoryMax=192M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

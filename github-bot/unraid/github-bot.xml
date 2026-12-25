@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- A template for Unraid's Docker page. The image is built on the server: README.md, "Unraid". -->
+<Container version="2">
+  <Name>github-bot</Name>
+  <Repository>github-bot</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Overview>Reports what happens in GitHub repositories to a Stellarr channel and answers /github there. Its choices are in config.json in the configuration folder.</Overview>
+  <Category>Tools: Network:Messenger</Category>
+  <!-- 99:100 is nobody:users, who owns the folders in appdata. -->
+  <ExtraParams>--user=99:100 --read-only --memory=192m --pids-limit=64 --cap-drop=ALL --security-opt=no-new-privileges:true --log-opt max-size=1m --log-opt max-file=3</ExtraParams>
+
+  <Config Name="Configuration" Target="/config" Default="/mnt/user/appdata/github-bot/config" Mode="ro" Description="The folder with config.json." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/github-bot/config</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/github-bot/data" Mode="rw" Description="Where the bot remembers what it has reported. The folder has to belong to nobody:users (99:100)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/github-bot/data</Config>
+
+  <Config Name="Stellarr address" Target="STELLARR_URL" Default="" Mode="" Description="For example https://chat.example.com, without a path." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Bot credential" Target="STELLARR_BOT_TOKEN" Default="" Mode="" Description="Shown once in Cockpit → Bots." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="GitHub token" Target="GITHUB_TOKEN" Default="" Mode="" Description="A fine-grained token that can only read. Empty: public repositories only, less often and without security alerts." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+
+  <Config Name="Bot credential file" Target="STELLARR_BOT_TOKEN_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/bot_token." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="GitHub token file" Target="GITHUB_TOKEN_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/github_token." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Webhook address" Target="STELLARR_WEBHOOK_URL" Default="" Mode="" Description="Only with &quot;delivery&quot;: &quot;webhook&quot; in config.json: the whole address Stellarr showed once." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="Webhook address file" Target="STELLARR_WEBHOOK_URL_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/webhook_url." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>

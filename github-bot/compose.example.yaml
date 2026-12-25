@@ -1,0 +1,38 @@
+# Copy this to compose.yaml, put your address in and keep only the secrets you use. README.md has the steps.
+services:
+  github-bot:
+    build: .
+    image: github-bot
+    container_name: github-bot
+    # Not on-failure: with that Docker leaves the bot down after the machine restarts.
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    pids_limit: 64
+    environment:
+      STELLARR_URL: https://chat.example.com
+      STELLARR_BOT_TOKEN_FILE: /run/secrets/bot_token
+      GITHUB_TOKEN_FILE: /run/secrets/github_token
+    secrets:
+      - bot_token
+      - github_token
+    volumes:
+      - ./config:/config:ro
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+volumes:
+  data:
+
+# Compose mounts these files as they are, so the user of the container (1000) has to be able to read them.
+secrets:
+  bot_token:
+    file: ./secrets/bot_token
+  github_token:
+    file: ./secrets/github_token
