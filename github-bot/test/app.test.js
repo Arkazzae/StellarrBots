@@ -43,14 +43,17 @@ async function servers(t, { channels = 1 } = {}) {
   const stellarr = await FakeStellarr.start();
   const instance = await startTestInstance({ manifest, channels });
   const folder = await mkdtemp(join(tmpdir(), "github-bot-"));
+  const world = { github, stellarr, instance, folder, running: null, posted: () => instance.messages.map(({ text }) => text).join("\n") };
   t.after(async () => {
+    // The bot first: it writes to the folder until it stops, and a folder that fills up again cannot be removed.
+    await world.running?.stop();
     await github.stop();
     await stellarr.stop();
     await instance.close();
     await rm(folder, { recursive: true, force: true });
   });
   for (const name of [repo, other]) github.repository(name);
-  return { github, stellarr, instance, folder, posted: () => instance.messages.map(({ text }) => text).join("\n") };
+  return world;
 }
 
 async function app(t, { webhook = false, bot = true, token = githubToken, config = {}, channels, address, wrongCredential = false } = {}) {
@@ -68,7 +71,7 @@ async function app(t, { webhook = false, bot = true, token = githubToken, config
     }, { token: token !== null }),
     secrets, instance: address ?? instance.connection.instance, allowPlaintext: true, dataDir: folder, githubApi: github.url, healthPort: 0
   }, { log });
-  t.after(() => running.stop());
+  world.running = running;
   return { ...world, lines, running };
 }
 
