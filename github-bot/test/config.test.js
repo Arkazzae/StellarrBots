@@ -32,6 +32,7 @@ test("one repository is enough, the rest has defaults that depend on the token",
   const config = parseConfig({ repositories: [{ name: "example/repo" }] }, { token: false });
   assert.deepEqual(config.repositories[0].reports, { ci: true, pulls: true, issues: true, releases: true, security: true, push: true, stars: false });
   assert.deepEqual([config.delivery, config.timeZone, config.requestsPerHour], ["bot", "UTC", 50]);
+  assert.deepEqual([config.botChannel, config.commandChannels], [null, null]);
   assert.equal(parseConfig({ repositories: [{ name: "example/repo" }] }, { token: true }).requestsPerHour, 600);
   assert.equal(faultsOf(() => parseConfig({ repositories: [{ name: "example/repo" }], requestsPerHour: 60 }, { token: false })).length, 1);
 });
@@ -39,10 +40,11 @@ test("one repository is enough, the rest has defaults that depend on the token",
 test("every fault is named at once", () => {
   const faults = faultsOf(() => parseConfig({
     repositories: [{ name: "example" }, { name: "example/repo", branches: ["a b"], reports: { ci: "yes", cd: true } }, { name: "Example/Repo" }, {}],
-    timeZone: "Mars/Base", quietHours: { from: "25:00" }, queueLimit: 1, delivery: "mail", colour: "red"
+    timeZone: "Mars/Base", quietHours: { from: "25:00" }, queueLimit: 1, delivery: "mail", colour: "red",
+    botChannel: "#general", commandChannels: "general"
   }, { token: true }));
   for (const start of ["colour:", "repositories[0].name:", "repositories[1].branches:", "repositories[1].reports.ci:", "repositories[1].reports.cd:",
-    "repositories[2].name:", "repositories[3].name:", "timeZone:", "quietHours.from:", "quietHours:", "queueLimit:", "delivery:"])
+    "repositories[2].name:", "repositories[3].name:", "timeZone:", "quietHours.from:", "quietHours:", "queueLimit:", "delivery:", "botChannel:", "commandChannels:"])
     assert.ok(faults.some(fault => fault.startsWith(start)), `${start} in\n${faults.join("\n")}`);
   assert.ok(faultsOf(() => parseConfig([], { token: true })).length > 0);
   assert.ok(faultsOf(() => parseConfig(null, { token: true })).length > 0);

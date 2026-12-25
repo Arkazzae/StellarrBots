@@ -3,6 +3,7 @@
     { "name": "example/repo", "branches": ["dev"] },
     { "name": "example/other", "reports": { "issues": false, "push": false } }
   ],
+  "botChannel": "the-id-of-your-channel",
   "timeZone": "UTC",
   "quietHours": { "from": "23:00", "to": "07:00" }
 }

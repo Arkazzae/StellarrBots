@@ -37,8 +37,13 @@ The first message about a repository says how it is doing and what the bot canno
 
 The option `repo` limits the answer to one repository, as `repo` or `example/repo`.
 
-> [!IMPORTANT]
-> Everybody who can read the channel sees the reports and the answers. The owner of any server on your Stellarr instance can install a bot that was admitted, and its members can then ask about every repository in your configuration. To watch private repositories, use an instance whose server owners may all see them, pick a private channel and set [`botChannel`](#settings).
+### Who sees what
+
+Everybody who can read a channel sees the reports and the answers in it, so pick a private channel if you watch private repositories. The owner of any server on your Stellarr instance can install a bot that was admitted. Your configuration therefore decides what the bot says where:
+
+- **Reports** go to [`botChannel`](#settings) and nowhere else, whatever channels others choose for the bot. Until it is set, the reports wait.
+- **`/github`** answers in full in `botChannel`. In any other channel it says only what anyone can see on GitHub: nothing about private repositories, not even their names, and no alerts.
+- **[`commandChannels`](#settings)** replaces that rule with a list of channels. `/github` answers in full in each of them and declines everywhere else, also in `botChannel` if it is not on the list.
 
 ## Set it up
 
@@ -80,17 +85,22 @@ This way needs Stellarr 0.8.0 or later. For an older instance, see [Post through
 
 1. The instance owner opens **Cockpit → Bots → Admit a bot**, picks [`stellarr.bot.json`](stellarr.bot.json) and copies the credential, which Stellarr shows only once. Save it as the only line of `secrets/bot_token`.
 2. Finish step 3 and start the bot in one of the [ways below](#ways-to-run-it). Stellarr offers a bot for installation only after it has connected once.
-3. The server owner opens **Server settings → Integrations → Bots**, chooses **Install** and picks two lists: **Channels for commands**, where `/github` works, and one channel under **Channels for messages of its own**, where the reports go. The first report appears at once.
+3. The server owner opens **Server settings → Integrations → Bots**, chooses **Install** and picks two lists: **Channels for commands**, where `/github` works, and under **Channels for messages of its own** the channel for the reports. The first report appears at once.
 
 Until step 3 is done the bot collects its reports and counts as unhealthy, because it waits for a person.
 
 ### 3. The configuration
 
-Put your repositories into `config/config.json`. The list is all it needs:
+Put your repositories and the identifier of the channel for the reports into `config/config.json`. That is all it needs:
 
 ```json
-{ "repositories": [{ "name": "example/repo", "branches": ["dev"] }] }
+{
+  "repositories": [{ "name": "example/repo", "branches": ["dev"] }],
+  "botChannel": "the-id-of-your-channel"
+}
 ```
+
+To get the identifier, switch **Developer mode** on in your Stellarr settings and choose **Copy ID** in the channel's menu.
 
 ## Settings
 
@@ -109,7 +119,8 @@ These are the fields of `config.json`. A mistake in any of them is named when th
 | `queueLimit` | `200` | The most reports that may wait. Above it the oldest are dropped, and the bot says how many. |
 | `requestsPerHour` | `600`, without a token `50` | The most requests to GitHub in an hour (up to `4000`, without a token `55`) |
 | `delivery` | `bot` | `webhook`: see [Post through a webhook instead](#post-through-a-webhook-instead) |
-| `botChannel` | none | The identifier of the channel for the reports. Needed when the bot may post in several. With **Developer mode** on in your Stellarr settings, a channel's menu has **Copy ID**. |
+| `botChannel` | none | The identifier of the channel for the reports. Without it nothing is posted, except through a webhook, which has a channel of its own. |
+| `commandChannels` | none | The identifiers of the only channels in which `/github` answers, for example `["the-id-of-your-channel"]`. Without it, see [Who sees what](#who-sees-what). |
 
 ## Environment variables
 
@@ -260,14 +271,14 @@ The bot can also post its reports through an [incoming webhook](https://arkazzae
 | Stellarr | 0.8.0 or later | 0.6.0 or later |
 | Permission in the manifest | `messages.send` | none |
 | What it needs | `STELLARR_BOT_TOKEN` and `STELLARR_URL` | `STELLARR_WEBHOOK_URL`, and the two others only for `/github` |
-| Who chooses the channel | The server owner, at the installation | The server owner, when making the webhook |
+| Who chooses the channel | You with `botChannel`, and the server owner at the installation | The server owner, when making the webhook |
 | A repeated message is recognized for | 24 hours | 5 minutes |
 
 1. The instance owner switches incoming webhooks on in **Cockpit → Integrations**.
 2. The server owner opens **Server settings → Integrations → Webhooks**, chooses **Create** and picks a name and a channel. Stellarr shows the address only once, and whoever has it can post in that channel. Save it as `secrets/webhook_url`.
 3. Add `"delivery": "webhook"` to `config.json` and set `STELLARR_WEBHOOK_URL_FILE` the way the other secrets are set. In `compose.yaml` the new secret goes into the same three places as `github_token`.
 
-For `/github` you still need the bot in Stellarr. This makes a manifest without the permission to post:
+For `/github` you still need the bot in Stellarr, and the channel in which it may answer in full: name it in [`commandChannels`](#settings), since the bot does not know which channel the webhook posts in. This makes a manifest without the permission to post:
 
 ```sh
 sed -e 's/"1.0.0"/"0.9.0"/' -e 's/, "messages.send"//' stellarr.bot.json > config/commands-only.json
@@ -334,7 +345,8 @@ npm test
 - **The bot ends at once with "The configuration has to be corrected":** the lines below that name each mistake. The exit code is 2.
 - **The container is unhealthy:** a person has to do something, such as choose a channel, replace a refused token or make the data folder writable. The log and `docker inspect` say what.
 - **No reports, and the log says that no channel was chosen:** the server owner opens **Server settings → Integrations → Bots → Manage** and picks one under **Channels for messages of its own**.
-- **The log says that the bot may post in several channels:** choose one of the identifiers it lists and set it as `botChannel`.
+- **No reports, and the log says something about `botChannel`:** it is not set, or it is not one of the channels the server owner picked. The log lists those that were picked, on every server that has the bot, so compare them with **Copy ID** in your own channel before you use one.
+- **`/github` does not answer in a channel or leaves out repositories:** see [Who sees what](#who-sees-what).
 - **The log says that Stellarr refuses the credential (4401) or that another connection took over (4001):** the credential was replaced, or a second process uses it. Put the right one in and start the bot again. Until then the reports wait.
 - **GitHub or Stellarr was down:** nothing to do. The reports wait in the state file and arrive later with the time of the event.
 - **The bot cannot reach the public address of an instance in the same network:** the router does not send such traffic back. Add `--add-host=chat.example.com:<address of the server in your network>` to `docker run`, or `extra_hosts` in Compose.

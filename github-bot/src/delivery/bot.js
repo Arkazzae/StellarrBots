@@ -15,7 +15,8 @@ const blocked = /** @type {Record<string, string>} */ ({
 /**
  * @param {object} options
  * @param {() => import("@stellarr/sdk/bots").Bot | null} options.bot Gives null until the first connection is there.
- * @param {string | null} options.channel The channel to post in, or null when the bot is given only one.
+ * @param {string | null} options.channel The channel to post in. It has to be named, because the owner of any server
+ *   on the instance can install the bot and offer it a channel, also as the first or the only one.
  * @returns {import("../outbox.js").Delivery}
  */
 export function botDelivery({ bot, channel }) {
@@ -25,13 +26,15 @@ export function botDelivery({ bot, channel }) {
       if (!sender) return { result: "retry", why: "the bot is not connected to Stellarr yet" };
       // An older instance lists no channels, which must not be taken for an owner who chose none.
       if (sender.state === "ready" && !sender.features.includes("messages.send")) return { result: "blocked", why: blocked.unsupported };
-      const places = sender.destinations.filter(({ channelId }) => channel === null || channelId === channel);
-      if (places.length === 0)
-        return { result: "blocked", why: channel === null ? "no server's owner has chosen a channel for the bot's own messages" : blocked.channel_not_allowed };
-      if (places.length > 1)
-        return { result: "blocked", why: `the bot may post in several channels; name one in botChannel: ${places.map(({ channelId }) => channelId).join(", ")}` };
+      const place = sender.destinations.find(({ channelId }) => channelId === channel);
+      if (!place) {
+        const chosen = sender.destinations.map(({ channelId }) => channelId).join(", ");
+        if (!chosen) return { result: "blocked", why: "no server's owner has chosen a channel for the bot's own messages" };
+        const missing = channel === null ? "botChannel is not set. Set it to yours" : "botChannel is not one";
+        return { result: "blocked", why: `${missing} of the channels chosen for the bot's own messages: ${chosen}` };
+      }
       try {
-        await sender.send({ ...places[0], text, key, timeoutMs: 30 * second });
+        await sender.send({ ...place, text, key, timeoutMs: 30 * second });
         return { result: "delivered" };
       } catch (error) {
         if (!(error instanceof SendError)) throw error;

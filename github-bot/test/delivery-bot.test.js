@@ -18,29 +18,31 @@ async function connected(t, channels) {
   return { instance, bot };
 }
 
-test("a message goes to the one channel the bot may post in, or to the chosen one", async t => {
+test("a message goes to the named channel and to no other", async t => {
   const { instance, bot } = await connected(t, 1);
-  const delivery = botDelivery({ bot: () => bot, channel: null });
-  assert.deepEqual(await delivery.post(message), { result: "delivered" });
   const [first] = instance.channelIds;
+  const unnamed = await botDelivery({ bot: () => bot, channel: null }).post(message);
+  assert.equal(unnamed.result, "blocked", "the only channel may be one that another server's owner offers");
+  assert.match(unnamed.why, new RegExp(`botChannel is not set.*: ${first}$`));
+  const delivery = botDelivery({ bot: () => bot, channel: first });
+  assert.deepEqual(await delivery.post(message), { result: "delivered" });
   assert.deepEqual(instance.messages.map(({ channelId, text, key }) => ({ channelId, text, key })), [{ channelId: first, ...message }]);
   assert.deepEqual(await delivery.post(message), { result: "delivered" });
   assert.equal(instance.messages.length, 1, "the same key posts once");
 
   const pair = await connected(t, 2);
   const [one, two] = pair.instance.channelIds;
-  const unsure = await botDelivery({ bot: () => pair.bot, channel: null }).post(message);
-  assert.equal(unsure.result, "blocked");
-  assert.match(unsure.why, new RegExp(`botChannel: ${one}, ${two}`));
   assert.equal((await botDelivery({ bot: () => pair.bot, channel: two }).post(message)).result, "delivered");
   assert.equal(pair.instance.messages[0].channelId, two);
-  assert.equal((await botDelivery({ bot: () => pair.bot, channel: "another" }).post(message)).result, "blocked");
+  const wrong = await botDelivery({ bot: () => pair.bot, channel: "another" }).post(message);
+  assert.equal(wrong.result, "blocked");
+  assert.match(wrong.why, new RegExp(`botChannel is not one of .*: ${one}, ${two}$`));
 });
 
 test("a channel that was taken away blocks the message, and one that comes back takes it", async t => {
   const { instance, bot } = await connected(t, 1);
-  const delivery = botDelivery({ bot: () => bot, channel: null });
   const channels = instance.channelIds;
+  const delivery = botDelivery({ bot: () => bot, channel: channels[0] });
   const heard = count => new Promise(resolve => {
     const look = () => (bot.destinations.length === count ? resolve(undefined) : setTimeout(look, 5));
     look();
@@ -55,7 +57,7 @@ test("a channel that was taken away blocks the message, and one that comes back 
 
 test("each refusal has its consequence", async () => {
   const place = { installationId: "n1", channelId: "c1" };
-  const post = bot => botDelivery({ bot: () => bot, channel: null }).post(message);
+  const post = bot => botDelivery({ bot: () => bot, channel: "c1" }).post(message);
   const refusing = (code, details) => ({
     state: "ready", features: ["messages.send"], destinations: [place], send: async () => { throw new SendError(code, details); }
   });
@@ -81,7 +83,7 @@ test("an uncertain message is sent again with the same key", async t => {
       if (calls.length === 2) throw new SendError("timeout", { uncertain: true });
     }
   };
-  const world = await World.create(t, { delivery: botDelivery({ bot: () => bot, channel: null }) });
+  const world = await World.create(t, { delivery: botDelivery({ bot: () => bot, channel: "c1" }) });
   await world.start();
   await world.pass(0);
   world.github.item(repo, { title: "through the bot" });

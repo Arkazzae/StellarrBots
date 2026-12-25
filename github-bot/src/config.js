@@ -13,6 +13,7 @@ import { clockTime } from "./time.js";
  * @property {string} timeZone
  * @property {"bot" | "webhook"} delivery
  * @property {string | null} botChannel
+ * @property {string[] | null} commandChannels Null leaves the choice to `createCommands`.
  * @property {number} requestsPerHour
  * @property {number} batchSeconds
  * @property {number} queueLimit
@@ -131,11 +132,12 @@ function repositoriesOf(value, usual, faults) {
 export function parseConfig(value, { token }) {
   /** @type {string[]} */
   const faults = [];
-  const fields = new Fields(value, "", ["repositories", "reports", "timeZone", "delivery", "botChannel", "requestsPerHour",
-    "batchSeconds", "queueLimit", "starsAt", "quietHours"], faults);
+  const fields = new Fields(value, "", ["repositories", "reports", "timeZone", "delivery", "botChannel", "commandChannels",
+    "requestsPerHour", "batchSeconds", "queueLimit", "starsAt", "quietHours"], faults);
   const reports = reportsOf(fields.values.reports, "reports", usualReports, faults);
   const time = "expected a time in the form HH:MM";
   const asTime = (/** @type {unknown} */ text) => clockTime(text) ?? undefined;
+  const isChannel = (/** @type {unknown} */ id) => typeof id === "string" && /^[\w-]{1,64}$/.test(id);
   const mode = token ? "token" : "anonymous";
 
   let quietHours = null;
@@ -156,7 +158,9 @@ export function parseConfig(value, { token }) {
     delivery: fields.take("delivery", /** @type {"bot" | "webhook"} */ ("bot"),
       way => (way === "webhook" || way === "bot" ? way : undefined), 'expected "bot" or "webhook"'),
     botChannel: fields.take("botChannel", /** @type {string | null} */ (null),
-      id => (typeof id === "string" && /^[\w-]{1,64}$/.test(id) ? id : undefined), "expected the identifier of a channel"),
+      id => (isChannel(id) ? id : undefined), "expected the identifier of a channel"),
+    commandChannels: fields.take("commandChannels", /** @type {string[] | null} */ (null),
+      ids => (Array.isArray(ids) && ids.every(isChannel) ? ids : undefined), "expected a list of identifiers of channels"),
     requestsPerHour: fields.number("requestsPerHour", usualBudget[mode], 10, largestBudget[mode]),
     batchSeconds: fields.number("batchSeconds", 20, 0, 600),
     queueLimit: fields.number("queueLimit", 200, 10, 2000),

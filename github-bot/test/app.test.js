@@ -63,7 +63,9 @@ async function app(t, { webhook = false, bot = true, token = githubToken, config
   const lines = [];
   const log = createLog({ redact: redactor(Object.values(secrets)), write: line => { lines.push(line); } });
   const running = await startApp({
-    config: parseConfig({ repositories: [{ name: repo, branches: ["dev"] }, { name: other }], batchSeconds: 0, ...config }, { token: token !== null }),
+    config: parseConfig({
+      repositories: [{ name: repo, branches: ["dev"] }, { name: other }], batchSeconds: 0, botChannel: instance.channelIds[0] ?? "a-channel", ...config
+    }, { token: token !== null }),
     secrets, instance: address ?? instance.connection.instance, allowPlaintext: true, dataDir: folder, githubApi: github.url, healthPort: 0
   }, { log });
   t.after(() => running.stop());
@@ -89,6 +91,16 @@ test("reports wait for a server's owner to choose a channel, and go there at onc
   instance.allow(["a-channel"]);
   await until(() => posted().includes("Watching from now on"), "the first report");
   await until(() => running.health.troubles.length === 0, "the end of the trouble");
+});
+
+test("no report goes to a channel that the owner of another server offers", async t => {
+  const { instance, running } = await app(t, { channels: 0 });
+  instance.allow(["of-another-server"]);
+  await until(() => running.health.troubles.join().includes("of-another-server"), "the trouble");
+  assert.equal(instance.messages.length, 0);
+  instance.allow(["of-another-server", "a-channel"]);
+  await until(() => instance.messages.length > 1, "the reports");
+  assert.ok(instance.messages.every(({ channelId }) => channelId === "a-channel"));
 });
 
 test("a stop lets a message on its way arrive", async t => {
@@ -163,6 +175,15 @@ test("/github answers with the state of the repositories", async t => {
   assert.deepEqual(running.health.troubles, []);
 });
 
+test("/github tells another channel only what anyone can see on GitHub", async t => {
+  const { github, instance, lines } = await app(t, commandsOnly);
+  github.repositories.get(repo).info.private = true;
+  assert.match((await instance.invoke("github")).text, /example\/repo[^]*example\/other[^]*Open alerts/);
+  instance.allow(["of-another-server"]);
+  assert.equal((await instance.invoke("github")).text, "**example/other**\nmain: no CI runs\nOpen PRs: 0");
+  assert.match(lines.join(""), /commandChannels is not set/);
+});
+
 test("/github says so when GitHub does not answer", async t => {
   const { github, instance, lines } = await app(t, commandsOnly);
   github.fail(/other/, { status: 503 });
@@ -207,7 +228,7 @@ function run(t, script, env, ...args) {
 
 test("the process reports, survives a restart, stops cleanly and never writes a secret", async t => {
   const { github, instance, folder, posted } = await servers(t);
-  await writeFile(join(folder, "config.json"), JSON.stringify({ repositories: [{ name: repo }], batchSeconds: 0 }));
+  await writeFile(join(folder, "config.json"), JSON.stringify({ repositories: [{ name: repo }], batchSeconds: 0, botChannel: instance.channelIds[0] }));
   await writeFile(join(folder, "token"), githubToken);
   const env = {
     CONFIG_FILE: join(folder, "config.json"), DATA_DIR: join(folder, "data"), GITHUB_API_URL: github.url, HEALTH_PORT: String(await freePort()),

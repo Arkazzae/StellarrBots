@@ -75,6 +75,7 @@ export async function startApp({ config, secrets, instance, allowPlaintext, data
 
   // One connection serves both: the answers to /github and, with "delivery": "bot", the reports.
   if (secrets.bot && instance) {
+    if (!config.commandChannels) log.info("commandChannels is not set: outside botChannel, /github says only what anyone can see on GitHub");
     /** @param {"info" | "warn" | "error"} level @returns {(...parts: unknown[]) => void} */
     const say = level => (...parts) => log[level](parts.map(String).join(" "));
     // Not awaited: it settles only once Stellarr answers, and asking GitHub does not wait for that.
