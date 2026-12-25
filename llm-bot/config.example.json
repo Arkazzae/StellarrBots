@@ -1,0 +1,6 @@
+{
+  "models": [
+    { "name": "gemini", "provider": "gemini", "model": "gemini-helium", "thinking": "low" }
+  ],
+  "timeZone": "Europe/London"
+}
