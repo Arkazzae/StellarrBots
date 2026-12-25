@@ -76,8 +76,9 @@ async function app(t, { webhook = false, bot = true, token = githubToken, config
 const commandsOnly = { config: { delivery: "webhook" } };
 
 test("one connection answers /github and posts the reports", async t => {
-  const { github, instance, posted, running } = await app(t);
+  const { github, instance, lines, posted, running } = await app(t);
   await until(() => posted().includes(other), "the first reports");
+  assert.match(lines.join(""), /INFO {2}Connected to Stellarr\n/);
   assert.match(posted(), /\*\*example\/repo\*\*\nWatching from now on\. Branches: main, dev\./);
   github.item(repo, { pull: true, title: "Add dark mode" });
   assert.match((await instance.invoke("github", { what: "prs", repo: "repo" })).text, /^\*\*example\/repo\*\*\n#1 “Add dark mode”/);

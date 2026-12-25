@@ -85,7 +85,11 @@ export async function startApp({ config, secrets, instance, allowPlaintext, data
       logger: { info: say("info"), warn: say("warn"), error: say("error") },
       onDestinations: () => channelsChanged(),
       onState: state => {
-        if (state === "ready") health.fine("bot");
+        if (state === "ready") {
+          health.fine("bot");
+          // The SDK reports a lost connection, and nobody could tell from the log that it is back.
+          log.info("Connected to Stellarr");
+        }
         if (state === "disabled") health.trouble("bot", "the bot is disabled on the Stellarr instance: Cockpit → Bots");
         if (state !== "closed" || stopping.signal.aborted) return;
         health.trouble("bot", "Stellarr refuses the bot's credential, or another program uses the same one");
