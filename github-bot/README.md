@@ -274,8 +274,8 @@ The bot can also post its reports through an [incoming webhook](https://arkazzae
 | Who chooses the channel | You with `botChannel`, and the server owner at the installation | The server owner, when making the webhook |
 | A repeated message is recognized for | 24 hours | 5 minutes |
 
-1. The instance owner switches incoming webhooks on in **Cockpit → Integrations**.
-2. The server owner opens **Server settings → Integrations → Webhooks**, chooses **Create** and picks a name and a channel. Stellarr shows the address only once, and whoever has it can post in that channel. Save it as `secrets/webhook_url`.
+1. The instance owner switches **Allow incoming webhooks** on in **Cockpit → Integrations**. If the page answers with "One or more validation errors occurred", mail is on without a sender address, as on a new instance: fill in **Sender address** or switch **Enable mailing** off in **Cockpit → Settings** first.
+2. The server owner opens **Server settings → Integrations → Webhooks**, types a name, which is shown as the author of the reports, picks a channel and chooses **Create webhook**. Stellarr shows the address only once, and whoever has it can post in that channel. Save it as `secrets/webhook_url`.
 3. Add `"delivery": "webhook"` to `config.json` and set `STELLARR_WEBHOOK_URL_FILE` the way the other secrets are set. In `compose.yaml` the new secret goes into the same three places as `github_token`.
 
 For `/github` you still need the bot in Stellarr, and the channel in which it may answer in full: name it in [`commandChannels`](#settings), since the bot does not know which channel the webhook posts in. This makes a manifest without the permission to post:
