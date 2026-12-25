@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!-- A template for Unraid's Docker page. The image is built on the server: README.md, "Unraid". -->
+<Container version="2">
+  <Name>llm-bot</Name>
+  <Repository>llm-bot</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Overview>Answers questions in Stellarr channels with a language model: Gemini, Claude, OpenAI, Ollama or a compatible address. Its choices are in config.json in the configuration folder.</Overview>
+  <Category>Tools: Network:Messenger</Category>
+  <!-- 99:100 is nobody:users, who owns the folders in appdata. -->
+  <ExtraParams>--user=99:100 --read-only --memory=512m --pids-limit=64 --cap-drop=ALL --security-opt=no-new-privileges:true --log-opt max-size=1m --log-opt max-file=3</ExtraParams>
+
+  <Config Name="Configuration" Target="/config" Default="/mnt/user/appdata/llm-bot/config" Mode="ro" Description="The folder with config.json, and stellarr.bot.json if the bot has a name of its own." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/llm-bot/config</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/llm-bot/data" Mode="rw" Description="Where the bot keeps its state. The folder has to belong to nobody:users (99:100)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/llm-bot/data</Config>
+
+  <Config Name="Stellarr address" Target="STELLARR_URL" Default="" Mode="" Description="For example https://chat.example.com, without a path." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Bot credential" Target="STELLARR_BOT_TOKEN" Default="" Mode="" Description="Shown once in Cockpit → Bots." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Gemini key" Target="GEMINI_API_KEY" Default="" Mode="" Description="Only for models of Gemini in config.json." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Claude key" Target="ANTHROPIC_API_KEY" Default="" Mode="" Description="Only for models of Claude in config.json." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="OpenAI key" Target="OPENAI_API_KEY" Default="" Mode="" Description="Only for models of OpenAI in config.json." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+
+  <Config Name="Bot credential file" Target="STELLARR_BOT_TOKEN_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/bot_token." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Gemini key file" Target="GEMINI_API_KEY_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/gemini_key." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Claude key file" Target="ANTHROPIC_API_KEY_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/anthropic_key." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="OpenAI key file" Target="OPENAI_API_KEY_FILE" Default="" Mode="" Description="Instead of the field above, for example /config/openai_key." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>

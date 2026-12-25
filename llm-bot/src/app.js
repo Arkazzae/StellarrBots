@@ -62,7 +62,10 @@ export async function startApp(settings, { log }) {
     ...{ onCall: createCall(parts) },
     logger: { info: say("info"), warn: say("warn"), error: say("error") },
     onState: state => {
-      if (state === "ready") health.fine("bot");
+      if (state === "ready") {
+        health.fine("bot");
+        log.info("Connected to Stellarr");
+      }
       if (state === "disabled") health.trouble("bot", "the bot is disabled on the Stellarr instance: Cockpit → Bots");
       if (state !== "closed" || stopping.signal.aborted) return;
       health.trouble("bot", "Stellarr refuses the bot's credential, or another program uses the same one");

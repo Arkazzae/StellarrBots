@@ -1,0 +1,49 @@
+# Copy this to compose.yaml, put your address in and keep only the key you use. README.md has the steps.
+services:
+  llm-bot:
+    build: .
+    image: llm-bot
+    container_name: llm-bot
+    # Not on-failure: with that Docker leaves the bot down after the machine restarts.
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Three questions with large files at the same time take about 430 MB.
+    mem_limit: 512m
+    pids_limit: 64
+    environment:
+      STELLARR_URL: https://chat.example.com
+      STELLARR_BOT_TOKEN_FILE: /run/secrets/bot_token
+      # Or ANTHROPIC_API_KEY_FILE or OPENAI_API_KEY_FILE. Ollama needs no key.
+      GEMINI_API_KEY_FILE: /run/secrets/gemini_key
+    secrets:
+      - bot_token
+      - gemini_key
+    volumes:
+      - ./config:/config:ro
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+  # Only with: docker compose --profile ollama up -d. The bot reaches it at http://ollama:11434, other machines do not.
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  data:
+  ollama:
+
+# Compose mounts these files as they are, so the user of the container (1000) has to be able to read them.
+secrets:
+  bot_token:
+    file: ./secrets/bot_token
+  gemini_key:
+    file: ./secrets/gemini_key

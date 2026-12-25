@@ -195,7 +195,9 @@ const faults = {
   ],
   ollama: [
     [404, { error: "model 'nobody' not found" }, "model"], [401, { error: "unauthorized" }, "key"], [402, { error: "payment required" }, "paid"], [413, { error: "too large" }, "long"],
-    [400, { error: "\"gemma\" does not support thinking" }, "request"], [400, { error: "the input length exceeds the context length" }, "long"],
+    [400, { error: "\"gemma3:4b\" does not support thinking" }, "request"], // tried
+    [400, { error: "the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in settings, or use a model with a longer context length" }, "long"], // tried
+    [400, { error: "request (4935 tokens) exceeds the available context size (2048 tokens), try increasing it" }, "long"], // tried
     [500, { error: "the model failed to generate a response" }, "busy"], [503, { error: "server busy, please try again.  maximum pending requests exceeded" }, "busy"]
   ],
   compatible: [
