@@ -131,7 +131,7 @@ It needs no key and no account. Fetch the model first with `ollama pull gemma4`,
 | --- | --- |
 | As a service in the same [`compose.yaml`](#docker-compose) | `http://ollama:11434` |
 | On the same machine, the bot without Docker | leave it out |
-| On the same machine, the bot in Docker | `http://host.docker.internal:11434`, with `--add-host=host.docker.internal:host-gateway` for `docker run`. Ollama has to listen beyond `127.0.0.1`: set [`OLLAMA_HOST`](https://docs.ollama.com/faq) for it. |
+| On the same machine, the bot in Docker | `http://host.docker.internal:11434`, with `--add-host=host.docker.internal:host-gateway` for `docker run`, or `host.docker.internal:host-gateway` under `extra_hosts` in Compose. Ollama has to listen beyond `127.0.0.1`: set [`OLLAMA_HOST`](https://docs.ollama.com/faq) for it. |
 
 `contextTokens` is how much the model reads at once. More of it needs more memory, and less than the conversation needs makes the bot leave out older messages. On a machine without a graphics card, take a small model and raise `answerSeconds`.
 
@@ -149,7 +149,7 @@ LM Studio, vLLM, llama.cpp, OpenRouter and many others imitate OpenAI's Chat Com
 }
 ```
 
-The bot cannot ask such a server what the model takes, so say it with `accepts`. If the server wants a key, choose a name for its variable with `apiKeyVariable`. An `http://` address works only in your own network.
+From a container, `localhost` is the container itself. Write `host.docker.internal` for it and see [Ollama](#ollama) for what that needs. The bot cannot ask such a server what the model takes, so say it with `accepts`. If the server wants a key, choose a name for its variable with `apiKeyVariable`. An `http://` address works only in your own network.
 
 ### 2. The name of the bot
 
@@ -165,7 +165,7 @@ Leave out `--for 0.8.0` when [the bot should answer `@name`](#let-it-answer-name
 
 This needs Stellarr 0.8.0 or later.
 
-1. The instance owner opens **Cockpit → Bots → Admit a bot**, picks `stellarr.bot.json` and chooses **Review**. The **operator** is whoever runs the bot, so your name and an `https://` address of yours replace the author that Stellarr fills in there. After **Admit bot** Stellarr shows the credential, only once. Save it as the only line of `secrets/bot_token`.
+1. The instance owner opens **Cockpit → Bots → Admit a bot**, picks `stellarr.bot.json`, the one in `config` if you made it, and chooses **Review**. The **operator** is whoever runs the bot, so your name and an `https://` address of yours replace the author that Stellarr fills in there. After **Admit bot** Stellarr shows the credential, only once. Save it as the only line of `secrets/bot_token`.
 2. Start the bot in one of the [ways below](#ways-to-run-it). Stellarr offers a bot for installation only after it has connected once, which the log confirms with `Connected to Stellarr`.
 3. The server owner opens **Server settings → Integrations → Bots**, chooses **Install** and picks the same channels in both lists: **Channels for commands**, where `/ask` works, and **Channels for messages of its own**.
 
@@ -291,7 +291,7 @@ The credential and every key can also come from a file: put its path into the va
 
 Run one process for each credential. A second one takes the connection from the first.
 
-Each way below starts in the folder `llm-bot` with `config/config.json`, `secrets/bot_token` and `secrets/gemini_key` in place. For another provider, replace `GEMINI_API_KEY_FILE` and `gemini_key` with its variable and its file. For Ollama, leave these lines out. Close the secrets to other users first:
+Each way below starts in the folder `llm-bot` with `config/config.json`, `secrets/bot_token` and `secrets/gemini_key` in place. For another provider, replace `GEMINI_API_KEY_FILE` and `gemini_key` with its variable and its file. For a model without a key, such as one in Ollama, leave these lines out, and in `compose.yaml` the other lines with `gemini_key` too. Close the secrets to other users first:
 
 ```sh
 chmod 600 secrets/*
@@ -425,7 +425,7 @@ Two things differ from the other ways. The template starts the container as `99:
 
 Get the new version of the repository, then build and start again as before: `docker build` and a new container, `docker compose up -d --build`, or the `cp` commands and `systemctl restart llm-bot`. On Unraid, build the image and choose **Edit → Apply** on the container.
 
-If `stellarr.bot.json` has changed, start the new version of the bot first and then have the file approved in **Cockpit → Bots → Update**. If you have a manifest of your own in `config`, make it anew with `src/manifest.js` and a higher `--version`.
+If `stellarr.bot.json` has changed, start the new version of the bot first and then have the file approved in **Cockpit → Bots → Update**. Each server owner then accepts the new revision in **Server settings → Integrations → Bots → Manage**. Until then the old one goes on, for 30 days unless the instance owner chose another number. If you have a manifest of your own in `config`, make it anew with `src/manifest.js` and a higher `--version`.
 
 ## How it works
 
@@ -507,7 +507,7 @@ npm test
 - **The connection cannot be set up, and the message is about a permission:** the manifest is for Stellarr 0.8.1, but the SDK is older than 0.7.0. Update the SDK, or make the manifest with `--for 0.8.0`.
 - **The bot does not know what was said before:** on Stellarr 0.8.0 it remembers only questions with `/ask`. After `/ask-reset` it looks at newer messages only.
 - **The log says that Stellarr refuses the credential (4401) or that another connection took over (4001):** the credential was replaced, or a second process uses it. Put the right one in and start the bot again.
-- **Ollama cannot be reached from the container:** `localhost` is the container itself there. See [the addresses for Ollama](#ollama).
+- **The model on your own machine cannot be reached from the container:** `localhost` is the container itself there. See [the addresses for Ollama](#ollama).
 - **The bot cannot reach the public address of an instance in the same network:** the router does not send such traffic back. Add `--add-host=chat.example.com:<address of the server in your network>` to `docker run`, or `extra_hosts` in Compose.
 
 [All bots](../README.md) · [Writing a bot](https://arkazzae.github.io/Stellarr/sdk/bots) · [Contribution guide](../CONTRIBUTING.md)
