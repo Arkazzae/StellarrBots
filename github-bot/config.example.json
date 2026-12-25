@@ -1,0 +1,8 @@
+{
+  "repositories": [
+    { "name": "example/repo", "branches": ["dev"] },
+    { "name": "example/other", "reports": { "issues": false, "push": false } }
+  ],
+  "timeZone": "UTC",
+  "quietHours": { "from": "23:00", "to": "07:00" }
+}

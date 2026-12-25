@@ -1,0 +1,29 @@
+{
+  "protocol": 1,
+  "id": "github-bot",
+  "version": "1.0.0",
+  "name": "GitHub",
+  "description": "Reports CI, pull requests, issues, releases, pushes and security alerts of the repositories it watches, and answers /github.",
+  "author": { "name": "Stellarr", "url": "https://stellarr.online" },
+  "permissions": ["commands.respond", "messages.send"],
+  "commands": [
+    {
+      "name": "github",
+      "description": "How the repositories are doing. Without options it shows the status of all of them.",
+      "options": [
+        {
+          "name": "what",
+          "description": "status: CI, open pull requests and alerts. prs: the open pull requests. ci: the last run of each workflow.",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "repo",
+          "description": "Only this repository, for example repo or example/repo.",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

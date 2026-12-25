@@ -1,0 +1,5 @@
+# What you make when you run the bot from this folder.
+/compose.yaml
+/config/
+/data/
+/secrets/

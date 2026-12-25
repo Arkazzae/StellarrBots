@@ -1,0 +1,25 @@
+{
+  "name": "github-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reports what happens in GitHub repositories to a Stellarr channel and answers /github there.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "dry-run": "node src/main.js --dry-run",
+    "check": "tsc -p jsconfig.json",
+    "test": "node --test --test-timeout=30000 \"test/*.test.js\"",
+    "manifest": "stellarr bot validate stellarr.bot.json"
+  },
+  "dependencies": {
+    "@stellarr/sdk": "0.6.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}
