@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bot: [github-bot]
+        bot: [github-bot, llm-bot]
         node: [22, 24]
     defaults:
       run:
@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bot: [github-bot]
+        bot: [github-bot, llm-bot]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
