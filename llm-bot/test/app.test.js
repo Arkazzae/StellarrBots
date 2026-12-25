@@ -137,6 +137,7 @@ test("the process answers, is healthy, stops cleanly and never writes a secret o
   assert.match((await instance.invoke("ask", { question: "a secret question" })).text, /An answer\./);
   assert.equal(provider.requests[0].headers["x-goog-api-key"], apiKey);
   assert.match(provider.requests[0].body.system_instruction, /^You are Robin, a bot in Stellarr/);
+  assert.match(bot.output, /INFO {2}Connected to Stellarr\n/);
   assert.equal(await run(t, healthcheck, env).code, 0);
   bot.child.kill("SIGTERM");
   assert.equal(await bot.code, 0);

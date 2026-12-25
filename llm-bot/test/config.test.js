@@ -35,6 +35,8 @@ test("the examples in the repository are right", async () => {
   const blocks = [...readme.matchAll(/```json\n([^]*?)```/g)].map(([, block]) => JSON.parse(block.trim().startsWith('"') ? `{${block}}` : block));
   assert.ok(blocks.length > 0);
   for (const block of blocks) assert.deepEqual(faultsOf({ models: [model], ...block }), [], JSON.stringify(block));
+  const [, table] = readme.split("| Key | In English |\n| --- | --- |\n");
+  assert.equal(table.split("\n\n")[0], Object.entries(texts).map(([key, text]) => `| \`${key}\` | ${text} |`).join("\n"));
 });
 
 test("the texts can be replaced one by one", () => {
