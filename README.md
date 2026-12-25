@@ -1,14 +1,10 @@
 # Stellarr Bots
 
-![Stellarr Bots: the GitHub Bot reports a failed CI run and a merged pull request in a Stellarr channel and answers /github](docs/hero.webp)
-
 A Stellarr bot is a program of yours that answers slash commands in a channel, posts messages of its own, or does both. It runs wherever you like and connects to the Stellarr instance by itself, so it needs no open port. This repository shows how to write one: a complete bot to read, run and take apart, and the steps to a first bot of your own. You need JavaScript and access to a Stellarr instance, and no experience with bots.
 
 ---
 
 ## [GitHub Bot](github-bot/): Repository news and `/github` in a channel
-
-[![A Stellarr channel with reports from the GitHub Bot and its answer to /github](docs/github-bot/channel.webp)](github-bot/)
 
 It watches GitHub repositories, posts what happens in them to one channel and answers questions about them there. Its only dependency is `@stellarr/sdk`.
 

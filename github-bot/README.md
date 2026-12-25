@@ -1,7 +1,5 @@
 # GitHub Bot
 
-![A Stellarr channel with reports from the GitHub Bot and its answer to /github](../docs/github-bot/channel.webp)
-
 The GitHub Bot posts what happens in your GitHub repositories to one Stellarr channel and answers `/github` there. It asks GitHub by itself and connects to Stellarr by itself, so no port has to be opened. A message looks like this:
 
 ```text
