@@ -260,7 +260,7 @@ Two things differ from the other ways. The template starts the container as `99:
 
 Get the new version of the repository, then build and start again as before: `docker build` and a new container, `docker compose up -d --build`, or the `cp` commands and `systemctl restart github-bot`. On Unraid, build the image and choose **Edit → Apply** on the container.
 
-Keep the data folder. Without it the bot starts afresh and does not report what happened in between. If `stellarr.bot.json` has changed, start the new version of the bot first and then have the file approved in **Cockpit → Bots → Update**.
+Keep the data folder. Without it the bot starts afresh and does not report what happened in between. If `stellarr.bot.json` has changed, start the new version of the bot first and then have the file approved in **Cockpit → Bots → Update**. Each server owner then accepts the new revision in **Server settings → Integrations → Bots → Manage**. Until then the old one goes on, for 30 days unless the instance owner chose another number.
 
 ## Post through a webhook instead
 
