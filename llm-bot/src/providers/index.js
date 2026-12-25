@@ -1,13 +1,17 @@
 // The providers by the name they have in the configuration, and a model that keeps trying while it makes sense.
 import { reason } from "../log.js";
 import { second, sleepUnless } from "../time.js";
+import { anthropic } from "./anthropic.js";
+import { compatible } from "./compatible.js";
 import { gemini } from "./gemini.js";
+import { ollama } from "./ollama.js";
+import { openai } from "./openai.js";
 import { ask, ProviderError } from "./provider.js";
 
-/** @typedef {"gemini"} ProviderName */
+/** @typedef {"gemini" | "anthropic" | "openai" | "ollama" | "compatible"} ProviderName */
 
 /** @type {Record<ProviderName, import("./provider.js").Provider>} */
-export const providers = { gemini };
+export const providers = { gemini, anthropic, openai, ollama, compatible };
 
 /** The pauses before the second and the third attempt, when the provider names none. */
 const pauses = [second, 4 * second];

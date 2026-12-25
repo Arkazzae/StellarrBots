@@ -27,7 +27,7 @@
  * @property {Accepts} accepts What it takes, if the model does.
  * @property {readonly FileKind[]} usual What its models take when the configuration does not say.
  * @property {(target: Target, question: Question) => { path: string, headers: Record<string, string>, body: object }} request
- * @property {(body: any) => Answer} answer
+ * @property {(body: any) => Answer | Fault} answer A fault too, because some come with HTTP 200.
  * @property {(status: number, body: any) => Fault} fault
  * @property {(target: Target, signal: AbortSignal) => Promise<readonly FileKind[] | null>} [ask] Asks the provider what a model takes.
  *
@@ -154,6 +154,7 @@ export async function ask(provider, target, question, signal) {
     });
   }
   const answer = provider.answer(reply.body);
+  if ("kind" in answer) throw new ProviderError(answer, { status: reply.status, retry: answer.kind === "busy" });
   const spent = answer.inputTokens + answer.outputTokens;
   if (answer.stop === "refused") throw new ProviderError({ kind: "refused", code: "", message: "the model or its safety rules refused" }, { spent });
   if (answer.text.trim() === "") {
@@ -168,6 +169,9 @@ export const base64 = part => Buffer.from(part.bytes.buffer, part.bytes.byteOffs
 
 /** @param {FilePart} part */
 export const dataUrl = part => `data:${part.type};base64,${base64(part)}`;
+
+/** The header for a key that may be missing. @param {import("../secret.js").Secret | null} key @returns {Record<string, string>} */
+export const bearer = key => (key ? { Authorization: `Bearer ${key.reveal()}` } : {});
 
 /** @param {unknown} value */
 export const count = value => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
