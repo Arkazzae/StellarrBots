@@ -78,7 +78,7 @@ export class Sources {
       const [best] = await this.search(text, options);
       return { tracks: [best] };
     }
-    const source = Object.values(this.sources).find(({ takes }) => takes?.(url));
+    const source = Object.values(this.sources).find(candidate => candidate.takes?.(url));
     if (source?.resolve) return source.resolve(url, options);
     throw new Refusal(siteOf(url) || Spotify.isSpotify(url) ? "Links to this site are switched off here." : "Links are switched off here.");
   }
