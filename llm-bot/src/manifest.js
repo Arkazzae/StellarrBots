@@ -12,17 +12,17 @@ const help = `Writes the manifest of the bot, stellarr.bot.json
   --id        what people write after @, 2 to 32 characters: a-z, 0-9 and -, starting with a letter
   --name      what stands above the bot's messages
   --for       0.8.0 leaves out what that version of Stellarr does not know: being called with @ and reading the
-              channel. Without it the manifest is for 0.8.1 and later.
+              channel, and answering in private. Without it the manifest is for 0.8.1 and later.
   --version   1.0.0 with --for 0.8.0, otherwise 1.1.0. Stellarr takes each version once, so a change needs a new one.
   --out       another file, or - to print it
 `;
 
 /** The permissions that Stellarr knows from 0.8.1 on. */
-export const conversations = ["mentions.respond", "history.read"];
+export const conversations = ["mentions.respond", "history.read", "direct.respond"];
 
 /** @param {{ id: string, name: string, version?: string, old?: boolean }} options `old`: for Stellarr 0.8.0. */
 export function manifestOf({ id, name, old = false, version = old ? "1.0.0" : "1.1.0" }) {
-  const what = old ? "What you ask is" : "What you ask and the recent messages of the channel are";
+  const what = old ? "What you ask is" : "Your question, recent messages in this channel or private conversation, and attachments are";
   return {
     protocol: 1, id, version, name,
     description: `Answers questions with a language model. ${what} sent to the provider that whoever runs this bot has chosen.`,

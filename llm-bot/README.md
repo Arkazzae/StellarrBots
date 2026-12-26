@@ -20,17 +20,17 @@ If you came to learn how a bot is written, start with [Write your own bot](../RE
 | `/ask` with `question:` | The model answers. Everybody in the channel sees the question and the answer. |
 | `/ask` with `model:` | Another model of your configuration answers, by the name it has there |
 | `/ask-reset` | The bot forgets what was said in this channel before |
-| `@name` or a reply to the bot | The model answers that message. This needs [Stellarr 0.8.1](#let-it-answer-name), which is not out yet. |
+| `@name` or a reply to the bot | The model answers that message. This needs [Stellarr 0.8.1](#let-it-answer-name). |
 
 How much of the conversation the model sees depends on the version of Stellarr:
 
-| | Stellarr 0.8.0 | Stellarr 0.8.1 or later (not out yet) |
+| | Stellarr 0.8.0 | Stellarr 0.8.1 or later |
 | --- | --- | --- |
-| Ways to call the bot | `/ask` | `/ask`, `@name` and replies |
-| What the model sees | The last questions to the bot in this channel and its answers, without names | The recent messages of the channel: who wrote what and when, what answers what, and the files |
+| Ways to call the bot | `/ask` | `/ask`, `@name`, replies and private messages with the corresponding permissions |
+| What the model sees | The last questions to the bot in this channel and its answers, without names | Recent messages and files from the current channel or private conversation, including authors, timestamps and replies |
 | Time for an answer | 15 seconds, then the answer follows as a message | 5 minutes |
 
-The bot formats answers the way Stellarr shows them. Headings become bold lines, tables become aligned text and links are written out. An answer that is too long for one message goes on in the next, and a block of code that is cut there is closed and opened again.
+The bot formats answers the way Stellarr shows them. Headings become bold lines, tables become aligned text and links are written out. In a channel where the bot can post, long answers continue in a new message. Code blocks close and reopen across the break. Private answers fit in a single message of up to 20,000 characters.
 
 ### Files
 
@@ -50,7 +50,7 @@ Text files work with every model, and videos are never sent. For a picture that 
 
 Whoever asks the bot sends text to the company behind the model. Tell the members of your server which one it is.
 
-- **What the model gets:** the question and what [this table](#what-it-does) says it sees, with the names of the people, plus your own `system` text. On Stellarr 0.8.1 that includes messages of members who did not call the bot. It gets nothing until somebody calls the bot, and nothing from a channel the server owner did not choose.
+- **What the model gets:** the question and what [this table](#what-it-does) says it sees, with the names of the people, plus your own `system` text. In a channel on Stellarr 0.8.1 that can include messages of members who did not call the bot. A private question uses only that private conversation. The bot reads context when called, and only in the conversation or approved channel where it was called.
 - **What the bot keeps:** on Stellarr 0.8.0 the last 12 questions and answers of each channel for 6 hours, in the file `state.json` in its data folder. [`memory`](#settings) changes that. Where it can read the channel, it keeps no texts.
 - **What the bot logs:** faults and the number of tokens. No questions, answers or names.
 
@@ -173,14 +173,20 @@ The second list is for answers that take too long for a command or do not fit in
 
 ### Let it answer `@name`
 
-`@name`, replies, the messages of the channel and files need Stellarr 0.8.1 or later and version 0.7.0 of `@stellarr/sdk`. **Neither is out yet.** The code for them is here already and does nothing until then. Once both are out, all it takes is a new manifest that asks for two more permissions:
+Stellarr 0.8.1 and SDK 0.7.1 support mentions, replies, recent messages, attachments and private conversations. The bundled manifest still works on 0.8.0. Generate the new manifest to opt into those permissions.
 
 ```sh
-npm install --save-exact @stellarr/sdk@0.7.0
+npm install --save-exact @stellarr/sdk@0.7.1
 node src/manifest.js --id robin --name "Robin" --out config/stellarr.bot.json
 ```
 
 Keep the `id` you have. Start the new version of the bot, then have the file approved in **Cockpit → Bots → Update**. Each server owner is asked too, because the bot may now read the recent messages of a channel when somebody calls it there.
+
+### Private conversations
+
+The new manifest asks for `direct.respond`. Remove that permission before approval if the bot should only answer in selected channels. With it, **every member of the server** can open the bot’s card and send it a private message, even if they cannot see a channel you selected. A message in that conversation only reaches the bot for that installation. The bot reads that conversation separately from channels and other private chats.
+
+The operator and the configured model provider can read the messages and files sent to the model. There is no end-to-end encryption between a member and a bot. Explain this before offering the bot to other people. The bot returns a single reply in private, including when it has to shorten an answer.
 
 ## Settings
 
@@ -504,7 +510,7 @@ npm test
 - **"The model could not take this question":** the log has the reason of the provider. Often the model does not know the level in `thinking`, or does not take a file that `accepts` promises.
 - **"The model needed longer than a command may take":** the server owner opens **Server settings → Integrations → Bots → Manage**, picks the channel under **Channels for messages of its own** and chooses **Save channels** below that list.
 - **`/ask` works, but `@name` does nothing:** see [Let it answer `@name`](#let-it-answer-name).
-- **The connection cannot be set up, and the message is about a permission:** the manifest is for Stellarr 0.8.1, but the SDK is older than 0.7.0. Update the SDK, or make the manifest with `--for 0.8.0`.
+- **The connection cannot be set up, and the message is about a permission:** the manifest is for Stellarr 0.8.1, but the SDK is older than 0.7.1. Update the SDK, or make the manifest with `--for 0.8.0`.
 - **The bot does not know what was said before:** on Stellarr 0.8.0 it remembers only questions with `/ask`. After `/ask-reset` it looks at newer messages only.
 - **The log says that Stellarr refuses the credential (4401) or that another connection took over (4001):** the credential was replaced, or a second process uses it. Put the right one in and start the bot again.
 - **The model on your own machine cannot be reached from the container:** `localhost` is the container itself there. See [the addresses for Ollama](#ollama).

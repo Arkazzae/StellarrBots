@@ -3,26 +3,8 @@
 import { Declined } from "./declined.js";
 
 /**
- * The shapes are written down here because the SDK describes them only from 0.7.0 on.
- * @typedef {object} ChannelMessage
- * @property {string} id
- * @property {{ id: string, kind: "member" | "bot" | "self" | "webhook", name: string, handle: string | null }} author
- * @property {string} text
- * @property {string} createdAt
- * @property {string | null} editedAt
- * @property {string | null} replyTo
- * @property {import("./files.js").Attachment[]} attachments
- *
- * @typedef {object} Page
- * @property {ChannelMessage[]} messages Oldest first. With a call, the calling message is the last one.
- * @property {boolean} [more]
- * @property {ChannelMessage | null} [repliedTo] What the calling message replies to, however old it is.
- * @property {{ name: string }} [channel]
- * @property {{ name: string }} [server]
- *
- * @typedef {object} Reader
- * @property {(options: { limit: number }) => Promise<Page>} history
- * @property {import("./files.js").Read} attachment
+ * @typedef {import("@stellarr/sdk/bots").ChannelMessage} ChannelMessage
+ * @typedef {Pick<import("@stellarr/sdk/bots").Reading, "history" | "attachment">} Reader
  */
 
 /** Whether reading failed because the bot may not or the instance is older, which is no fault. @param {unknown} error */
@@ -30,7 +12,7 @@ const mayNot = error => ["not_permitted", "unsupported"].includes(/** @type {{ c
 
 /** @param {ChannelMessage} message @returns {import("./transcript.js").Entry} */
 const entryOf = ({ id, author, text, createdAt, editedAt, replyTo, attachments }) => ({
-  id, text, kind: author.kind, name: author.name, handle: author.handle, at: Date.parse(createdAt), edited: Boolean(editedAt), replyTo, attachments: attachments ?? []
+  id, text, kind: author.kind, name: author.name, handle: author.handle, at: Date.parse(createdAt), edited: Boolean(editedAt), replyTo, attachments: [...attachments]
 });
 
 /**
@@ -68,7 +50,7 @@ export async function readChannel(context, { config: { history, texts }, since, 
     place: page.channel && page.server ? { channel: page.channel.name, server: page.server.name } : undefined,
     read: async (file, options) => {
       if (typeof context.attachment !== "function") throw new Error("the SDK gives no way to read it");
-      return context.attachment(file, options);
+      return context.attachment({ ...file, width: file.width ?? null, height: file.height ?? null }, options);
     }
   };
 }

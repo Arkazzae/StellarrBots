@@ -14,7 +14,7 @@ import { attachmentsOf, fit, turnsOf } from "./transcript.js";
  * @typedef {object} Conversation
  * @property {import("./transcript.js").Entry[]} entries Oldest first, the question last.
  * @property {boolean} earlier Whether there are older messages than these.
- * @property {"history" | "memory" | "trial"} source
+ * @property {"history" | "memory" | "trial" | "direct"} source
  * @property {{ channel: string, server: string }} [place]
  * @property {import("./files.js").Read} [read] Fetches an attachment.
  *

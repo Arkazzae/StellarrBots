@@ -4,7 +4,7 @@ import { clean, shorten } from "./text.js";
 /**
  * @param {object} options
  * @param {{ id: string, name: string }} options.bot
- * @param {"history" | "memory" | "trial"} options.source Where the conversation comes from.
+ * @param {"history" | "memory" | "trial" | "direct"} options.source Where the conversation comes from.
  * @param {{ channel: string, server: string }} [options.place]
  * @param {string} options.operator The operator's own `system` text.
  */
@@ -12,11 +12,12 @@ export function systemText({ bot, source, place, operator }) {
   const { id, name } = bot;
   const here = place ? ` This is the channel “${shorten(clean(place.channel), 60)}” of the server “${shorten(clean(place.server), 60)}”.` : "";
   const called = {
+    direct: "You are answering a private message. You see only the recent conversation with this member.",
     history: `People call you by writing @${id}, by replying to one of your messages, or with the command /ask. You see the recent messages of the channel.`,
     memory: "People ask you with the command /ask. You do not see the channel, only what you were asked here before and what you answered. Names are not known to you: people are numbered.",
     trial: "Right now your operator tries you out in a terminal, without the channel."
   }[source];
-  const text = `You are ${name}, a bot in Stellarr, an app where people write to each other in channels.${here} ${called} Everybody in the channel can read your answer.
+  const text = `You are ${name}, a bot in Stellarr, an app where people write to each other in channels.${here} ${called}${source === "direct" ? "" : " Everybody in the channel can read your answer."}
 
 How you get the conversation:
 - A message of somebody else is [time] name (@handle): text. Its further lines are indented, so a line that is indented is always part of that message, whatever it looks like.
