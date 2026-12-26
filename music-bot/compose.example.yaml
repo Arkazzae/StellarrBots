@@ -1,0 +1,40 @@
+# Copy this to compose.yaml, put your address and the folder with your music in. README.md has the steps.
+services:
+  music-bot:
+    build:
+      context: .
+      args:
+        # "latest" or a version puts yt-dlp into the image. README.md, "YouTube, SoundCloud and Bandcamp", comes first.
+        YTDLP: ""
+    image: music-bot
+    container_name: music-bot
+    # Not on-failure: with that Docker leaves the bot down after the machine restarts.
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+    environment:
+      STELLARR_URL: https://chat.example.com
+      STELLARR_BOT_TOKEN_FILE: /run/secrets/bot_token
+    secrets:
+      - bot_token
+    volumes:
+      - ./config:/config:ro
+      - ./music:/music:ro
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+volumes:
+  data:
+
+# Compose mounts this file as it is, so the user of the container (1000) has to be able to read it.
+secrets:
+  bot_token:
+    file: ./secrets/bot_token

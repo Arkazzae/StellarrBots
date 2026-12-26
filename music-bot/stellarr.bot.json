@@ -1,0 +1,45 @@
+{
+  "protocol": 1,
+  "id": "music",
+  "version": "1.0.0",
+  "name": "Music",
+  "description": "Plays music in the voice channel of whoever asks: links, radio stations and the operator's own library, with a queue.",
+  "author": { "name": "Stellarr", "url": "https://stellarr.online" },
+  "permissions": ["commands.respond", "mentions.respond", "messages.send", "voice.play"],
+  "commands": [
+    {
+      "name": "play",
+      "description": "Plays a link or searches for a few words. Sit in a voice channel first.",
+      "options": [
+        { "name": "what", "description": "A link to a track, a playlist or a radio station, or a few words such as artist and title.", "type": "string", "required": true }
+      ]
+    },
+    { "name": "skip", "description": "Goes on to the next track.", "options": [] },
+    { "name": "pause", "description": "Pauses the music.", "options": [] },
+    { "name": "resume", "description": "Goes on after a pause, or with the queue from before a restart.", "options": [] },
+    { "name": "stop", "description": "Empties the queue and leaves the voice channel.", "options": [] },
+    { "name": "queue", "description": "Shows what plays now and what comes next.", "options": [] },
+    {
+      "name": "remove",
+      "description": "Takes one track out of the queue.",
+      "options": [
+        { "name": "number", "description": "The number of the track in /queue.", "type": "integer", "required": true }
+      ]
+    },
+    {
+      "name": "volume",
+      "description": "Changes the volume for everybody.",
+      "options": [
+        { "name": "percent", "description": "From 1 to 150. 100 is the usual volume.", "type": "integer", "required": true }
+      ]
+    },
+    {
+      "name": "loop",
+      "description": "Repeats the current track or the whole queue.",
+      "options": [
+        { "name": "mode", "description": "off, track or queue", "type": "string", "required": true }
+      ]
+    },
+    { "name": "shuffle", "description": "Mixes the queue.", "options": [] }
+  ]
+}
