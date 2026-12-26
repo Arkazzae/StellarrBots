@@ -1,0 +1,8 @@
+{
+  "library": { "folder": "/music" },
+  "links": { "enabled": true, "trustedHosts": [] },
+  "ytdlp": { "enabled": false, "sites": ["youtube", "soundcloud", "bandcamp"] },
+  "spotify": true,
+  "skip": "anyone",
+  "leaveAfterMinutes": 5
+}

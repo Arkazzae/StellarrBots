@@ -2,7 +2,7 @@
 
 ![Stellarr Bots: the GitHub Bot reports a failed CI run and a merged pull request in a Stellarr channel and answers /github](docs/hero.webp)
 
-A Stellarr bot is a program of yours that answers slash commands in a channel, posts messages of its own, or does both. It runs wherever you like and connects to the Stellarr instance by itself, so it needs no open port. This repository shows how to write one: complete bots to read, run and take apart, and the steps to a first bot of your own. You need JavaScript and access to a Stellarr instance, and no experience with bots.
+A Stellarr bot can answer slash commands, reply to messages, post updates or play audio in a voice channel. It runs wherever you like and connects to the Stellarr instance by itself, so it needs no open port. This repository shows how to write one: complete bots to read, run and take apart, and the steps to a first bot of your own. You need JavaScript and access to a Stellarr instance, and no experience with bots.
 
 ---
 
@@ -32,9 +32,21 @@ It answers questions in a channel with the model you choose: Google Gemini, Anth
 - **Keeps the cost in hand:** limits for each member, each minute and each day, and a daily budget of tokens.
 - **Takes its time:** an answer that needs longer than a command may take follows as a message.
 
-Stellarr 0.8.1, which is not out yet, will let it answer `@name`, read the recent messages of the channel and see pictures and files. The code for that is here already.
+On Stellarr 0.8.1 or later you can also enable mentions, replies, channel context, attachments and private conversations. The guide explains which messages reach the provider.
 
 **[See the full LLM Bot guide →](llm-bot/)**
+
+---
+
+## [Music Bot](music-bot/)
+
+Join a voice channel, then type `/play` with a link or the title of a track from your library. The bot joins you, shows the title and streams audio to everyone in the room. It has no access to anyone’s microphone.
+
+- Queue tracks, pause, skip, repeat, shuffle or vote to skip.
+- Play files, radio stations and HLS streams. The optional site integrations are off by default. A Spotify link supplies metadata to match a recording from an enabled source.
+- Run a local test with your own files before connecting to Stellarr.
+
+[Set up the Music Bot](music-bot/) · [Read the player](music-bot/src/player.js) · [See the SDK integration](music-bot/src/stellarr.js)
 
 ---
 
@@ -49,7 +61,7 @@ You need Node.js 22 or later and Stellarr 0.8.0 or later. Two other people take 
 ```sh
 mkdir question-bot && cd question-bot
 npm init -y
-npm install @stellarr/sdk@0.6.4
+npm install @stellarr/sdk@0.7.1
 ```
 
 **2. Say what the bot is.** The manifest, `stellarr.bot.json`, lists the bot's commands and what it asks to be allowed. `commands.respond` lets it answer, and `messages.send` lets it post without being asked. The owners read this file before they let the bot in.

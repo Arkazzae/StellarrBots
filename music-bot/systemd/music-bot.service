@@ -1,0 +1,59 @@
+# The code is in /opt/music-bot, the settings are in /etc/music-bot. README.md has the steps.
+[Unit]
+Description=Music Bot for Stellarr
+Documentation=https://github.com/Arkazzae/StellarrBots/tree/main/music-bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/node /opt/music-bot/src/main.js
+WorkingDirectory=/opt/music-bot
+Restart=on-failure
+RestartSec=10
+# 2 is a mistake in the settings, which another start would only repeat.
+RestartPreventExitStatus=2
+
+Environment=NODE_ENV=production
+Environment=STELLARR_URL=https://chat.example.com
+Environment=CONFIG_FILE=/etc/music-bot/config.json
+
+# systemd reads this file as root and hands the bot a copy that no other user can read. %d is its folder.
+LoadCredential=bot_token:/etc/music-bot/bot_token
+Environment=STELLARR_BOT_TOKEN_FILE=%d/bot_token
+
+# A user that exists only while the bot runs, and the one folder it may write: /var/lib/music-bot.
+DynamicUser=yes
+StateDirectory=music-bot
+StateDirectoryMode=0700
+Environment=DATA_DIR=%S/music-bot
+
+# The bot needs the network, its code, the music and its state, and nothing else of the machine.
+# ProtectHome hides /home, so keep the music elsewhere, for example in /srv/music, where every user can read it.
+# MemoryDenyWriteExecute is missing on purpose: Node compiles JavaScript while it runs.
+CapabilityBoundingSet=
+LockPersonality=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProcSubset=pid
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+MemoryMax=1G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

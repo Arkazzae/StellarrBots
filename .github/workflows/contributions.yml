@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bot: [github-bot, llm-bot]
+        bot: [github-bot, llm-bot, music-bot]
         node: [22, 24]
     defaults:
       run:
@@ -57,6 +57,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
+      - if: matrix.bot == 'music-bot'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm ci
       - run: npm run check
       - run: npx stellarr bot validate stellarr.bot.json
@@ -68,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bot: [github-bot, llm-bot]
+        bot: [github-bot, llm-bot, music-bot]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
