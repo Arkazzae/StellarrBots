@@ -59,6 +59,17 @@ test("a link belongs to a site by its host alone", () => {
     ["https://youtube.com.example.com/", null], ["https://example.com/youtube.com", null], ["https://notyoutube.com/", null], ["https://a.b.bandcamp.com/", null]]) assert.equal(siteOf(new URL(link)), site, link);
 });
 
+test("the player routes links through the configured sites", async t => {
+  const { Sources } = await import("../src/sources/index.js");
+  const { ytdlp } = source(t, { sites: ["youtube"] });
+  const sources = new Sources({ ytdlp });
+  await pretend(answers(entry()));
+  const { tracks } = await sources.resolve("https://youtu.be/one", { signal });
+  assert.equal(tracks[0].source, "ytdlp");
+  await assert.rejects(sources.resolve("https://soundcloud.com/a/b", { signal }), /switched off/);
+  assert.equal((await calls()).length, 1);
+});
+
 test("yt-dlp gets a link after --, only the sites that are switched on, and none of the bot's secrets", async t => {
   await pretend(answers(entry()));
   const { ytdlp } = source(t, { sites: ["youtube", "bandcamp"] });
