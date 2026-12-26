@@ -58,8 +58,7 @@ export async function startApp(settings, { log }) {
   const connecting = connectBot({
     instance: instance ?? "", token: credential?.reveal() ?? "", allowPlaintext, manifests: [settings.manifest], signal: stopping.signal,
     commands: createCommands(parts),
-    // An SDK from before 0.7.0 does not know `onCall` and never calls it. The braces keep the type check out of that.
-    ...{ onCall: createCall(parts) },
+    onCall: createCall(parts),
     logger: { info: say("info"), warn: say("warn"), error: say("error") },
     onState: state => {
       if (state === "ready") {
@@ -78,7 +77,7 @@ export async function startApp(settings, { log }) {
     clearInterval(sweeping);
     await listening.close();
     const newer = manifest.permissions?.some((/** @type {string} */ name) => conversations.includes(name));
-    const hint = newer ? " If it is about a permission: this copy of the bot is made for Stellarr 0.8.0, and node src/manifest.js --for 0.8.0 writes the manifest for that." : "";
+    const hint = newer ? " If it is about a permission: use --for 0.8.0 with the manifest generator for an older instance." : "";
     throw new ConfigError([`The connection cannot be set up. ${fault}${hint}`]);
   }
   log.info(`${manifest.name} (@${manifest.id}) starts with ${counted(config.models.length, "model")}: ${config.models.map(({ name, model }) => `${name} (${model})`).join(", ")}`);

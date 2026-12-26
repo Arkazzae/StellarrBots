@@ -23,16 +23,16 @@ export async function until(check, what) {
 }
 
 /** @param {import("node:test").TestContext} t @param {object} [options] */
-export async function world(t, { config = {}, channels = 1, wrongCredential = false, answer = () => geminiAnswer("Hello!") } = {}) {
+export async function world(t, { config = {}, manifest = manifestText, channels = 1, wrongCredential = false, answer = () => geminiAnswer("Hello!") } = {}) {
   const provider = await FakeProvider.start(t, answer);
-  const instance = await startTestInstance({ manifest: JSON.parse(manifestText), channels });
+  const instance = await startTestInstance({ manifest: JSON.parse(manifest), channels });
   const folder = await mkdtemp(join(tmpdir(), "llm-bot-"));
   const secrets = { credential: new Secret(wrongCredential ? "a-wrong-credential" : instance.connection.token), keys: { GEMINI_API_KEY: new Secret(apiKey) } };
   const lines = [];
   const log = createLog({ redact: redactor([secrets.credential, secrets.keys.GEMINI_API_KEY]), write: line => { lines.push(line); } });
   const start = () => startApp({
     config: parseConfig({ models: [{ name: "gemini", provider: "gemini", model: "gemini-helium", baseUrl: provider.url }], ...config }),
-    ...secrets, instance: instance.connection.instance, allowPlaintext: true, dataDir: folder, healthPort: 0, manifest: manifestText
+    ...secrets, instance: instance.connection.instance, allowPlaintext: true, dataDir: folder, healthPort: 0, manifest
   }, { log });
   const running = await start();
   const made = { provider, instance, folder, lines, running, log: () => lines.join(""), start, state: () => readFile(join(folder, "state.json"), "utf8") };

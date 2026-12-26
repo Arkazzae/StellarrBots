@@ -175,3 +175,25 @@ test("a wrong configuration ends the process with every fault in words", async t
   const unknown = run(t, main, {}, "--nonsense");
   assert.equal(await unknown.code, 2);
 });
+
+test("the SDK keeps private questions, files and channel replies separate", async t => {
+  const { manifestOf } = await import("../src/manifest.js");
+  const manifest = JSON.stringify(manifestOf({ id: "robin", name: "Robin" }));
+  const { instance, provider } = await world(t, { manifest });
+  await instance.say({ author: "Ben", text: "channel-only" });
+  const reply = await instance.say({ author: "Ada", text: "@robin what was said?" });
+  assert.equal(reply.text, "Hello!");
+  assert.match(geminiText(provider.requests[0]), /channel-only/);
+  const direct = await instance.say({
+    direct: true, author: "Ada", text: "private-only",
+    attachments: [{ name: "report.txt", type: "text/plain", bytes: Buffer.from("inside-file") }]
+  });
+  assert.equal(direct.text, "Hello!");
+  assert.match(geminiText(provider.requests[1]), /inside-file/);
+  assert.doesNotMatch(geminiText(provider.requests[1]), /channel-only/);
+  await instance.say({ direct: true, author: "Ben", text: "another question" });
+  assert.doesNotMatch(geminiText(provider.requests[2]), /private-only|inside-file|channel-only/);
+  await instance.say({ author: "Ada", text: "one more", replyTo: reply.messageId });
+  assert.doesNotMatch(geminiText(provider.requests[3]), /private-only|inside-file/);
+  assert.equal(instance.messages.length, 0);
+});

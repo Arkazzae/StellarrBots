@@ -31,7 +31,7 @@ export class Outlet {
   /** Whether the bot may post messages of its own in this channel. @param {Place} place */
   open({ installationId, channelId }) {
     const bot = this.bot();
-    return bot !== null && bot.features.includes("messages.send")
+    return !channelId.startsWith("direct:") && bot !== null && bot.features.includes("messages.send")
       && bot.destinations.some(place => place.installationId === installationId && place.channelId === channelId);
   }
 

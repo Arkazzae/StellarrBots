@@ -107,7 +107,7 @@ test("the ready manifest is what manifest.js writes for 0.8.0, and Stellarr take
   const instance = await startTestInstance({ manifest: ready });
   t.after(() => instance.close());
   const later = manifestOf({ id: "robin", name: "Robin" });
-  assert.deepEqual(later.permissions, ["commands.respond", "messages.send", "mentions.respond", "history.read"]);
+  assert.deepEqual(later.permissions, ["commands.respond", "messages.send", "mentions.respond", "history.read", "direct.respond"]);
   assert.equal(later.version, "1.1.0");
   assert.ok(Buffer.byteLength(later.description) <= 240);
 });

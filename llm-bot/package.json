@@ -15,7 +15,7 @@
     "manifest": "stellarr bot validate stellarr.bot.json"
   },
   "dependencies": {
-    "@stellarr/sdk": "0.6.4"
+    "@stellarr/sdk": "0.7.1"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

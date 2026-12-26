@@ -1,5 +1,4 @@
-// A channel as Stellarr 0.8.1 shows it to a bot that was called, with the functions the SDK makes of it. The test
-// instance of the SDK learns this with 0.7.0; until then this stands in, after the contract between the two.
+// A channel stub for testing permissions, history and failures independently of the SDK test instance.
 import { randomUUID } from "node:crypto";
 
 export class ReadError extends Error {

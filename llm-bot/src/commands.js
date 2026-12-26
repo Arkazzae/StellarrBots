@@ -11,7 +11,7 @@ import { second, within } from "./time.js";
 const reserve = 2.5 * second;
 
 /**
- * @typedef {import("@stellarr/sdk/bots").CommandContext & Partial<import("./history.js").Reader>} Context
+ * @typedef {import("@stellarr/sdk/bots").CommandContext} Context
  *
  * @typedef {object} Parts What the handlers need.
  * @property {import("./answerer.js").Answerer} answerer
